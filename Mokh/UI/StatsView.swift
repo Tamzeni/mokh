@@ -15,9 +15,9 @@ enum StatsRange: String, CaseIterable, Identifiable {
     }
     var phrase: String {
         switch self {
-        case .week: "in 7 days"
-        case .month: "in 30 days"
-        case .all: "since you started"
+        case .week: "over 7 days"
+        case .month: "over 30 days"
+        case .all: "since day one"
         }
     }
 }
@@ -65,6 +65,8 @@ struct StatsSnapshot {
     var activeDays = 0
     var longestStreak = 0
     var insights: [Insight] = []
+    var title: TitleProgress?
+    var badges: [Badge] = []
 
     /// Played games, most recently played first.
     var played: [GameRow] {
@@ -114,6 +116,8 @@ struct StatsSnapshot {
         activity = counts
         activeDays = counts.filter { $0 > 0 }.count
         longestStreak = Stats.longestStreak(in: plays, calendar: calendar)
+        title = PlayerTitle.progress(for: plays)
+        badges = Badges.all(for: plays, calendar: calendar)
         insights = Self.makeInsights(games: games, areas: areas, overall: overall, cutoff: cutoff, range: range, now: now)
     }
 
@@ -145,11 +149,11 @@ struct StatsSnapshot {
         }
         if let mover {
             out.append(Insight(symbol: "chart.line.uptrend.xyaxis", color: mover.row.game.area.color,
-                               text: "\(mover.row.game.name) is your biggest mover: up \(Int(mover.gain.rounded())) \(range.phrase), over \(mover.row.plays.count) rounds."))
+                               text: "Hot hand: \(mover.row.game.name) is up \(Int(mover.gain.rounded())) \(range.phrase), across \(mover.row.plays.count) rounds."))
         }
         if climbed > 0 {
             let levels = climbed == 1 ? "1 level" : "\(climbed) levels"
-            let best = bests == 0 ? "" : bests == 1 ? " and 1 personal best" : " and \(bests) personal bests"
+            let best = bests == 0 ? "" : bests == 1 ? " and 1 new best" : " and \(bests) new bests"
             out.append(Insight(symbol: "star.fill", color: .accentColor, text: "\(levels) climbed\(best) \(range.phrase)."))
         }
 
@@ -162,7 +166,7 @@ struct StatsSnapshot {
         }
         if let quiet {
             out.append(Insight(symbol: "moon.zzz.fill", color: quiet.area.color,
-                               text: "\(quiet.area.title) has gone quiet: no rounds for \(quiet.days) days."))
+                               text: "\(quiet.area.title) is gathering dust: \(quiet.days) days without a round."))
         }
 
         let ranked = areas.filter { $0.index != nil }.sorted { ($0.index ?? 0) > ($1.index ?? 0) }
@@ -170,7 +174,7 @@ struct StatsSnapshot {
             let diff = Int((value - overall).rounded())
             if diff > 0 {
                 out.append(Insight(symbol: top.area.symbol, color: top.area.color,
-                                   text: "\(top.area.title) is your strongest area, \(diff) above your index."))
+                                   text: "\(top.area.title) is your power area, \(diff) above your rating."))
             }
         }
         return Array(out.prefix(3))
@@ -210,8 +214,8 @@ struct StatsView: View {
                 VStack(spacing: 16) {
                     header
                     if records.isEmpty {
-                        ContentUnavailableView("No rounds yet", systemImage: "chart.line.uptrend.xyaxis",
-                                               description: Text("Play a game and your index shows up here."))
+                        ContentUnavailableView("Nothing on the board yet", systemImage: "chart.line.uptrend.xyaxis",
+                                               description: Text("Finish a round to put your rating on the board."))
                             .padding(.top, 60)
                     } else {
                         hero
@@ -219,6 +223,7 @@ struct StatsView: View {
                         trend
                         areas
                         activity
+                        badges
                         games
                     }
                 }
@@ -258,7 +263,7 @@ struct StatsView: View {
             ZStack {
                 dial
                 VStack(spacing: 2) {
-                    Text("MOKH INDEX").font(Theme.text(.caption2, .bold)).tracking(1.2).foregroundStyle(.secondary)
+                    Text("MOKH RATING").font(Theme.text(.caption2, .bold)).tracking(1.2).foregroundStyle(.secondary)
                     Text("\(Int(snap.overall.rounded()))")
                         .font(Theme.number(60))
                         .contentTransition(.numericText())
@@ -285,8 +290,59 @@ struct StatsView: View {
             Text("\(snap.gamesTried) of \(Catalog.all.count) games tried")
                 .font(Theme.text(.footnote)).foregroundStyle(.secondary)
                 .accessibilityIdentifier("stats.tried")
+            if let title = snap.title { titleRow(title) }
         }
         .frame(maxWidth: .infinity)
+        .card()
+    }
+
+    /// The player's title and how far the next one is.
+    private func titleRow(_ title: TitleProgress) -> some View {
+        VStack(spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title.current.title).font(Theme.text(.headline, .bold))
+                Spacer()
+                Text(title.next.map { "\(title.remaining) levels to \($0.title)" } ?? "Top title")
+                    .font(Theme.text(.caption)).foregroundStyle(.secondary)
+            }
+            ProgressView(value: min(max(title.fraction, 0), 1)).tint(.accentColor)
+        }
+        .padding(.top, 6)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Title \(title.current.title)" + (title.next.map { ", \(title.remaining) levels to \($0.title)" } ?? ""))
+    }
+
+    private var badges: some View {
+        let earned = snap.badges.filter(\.earned).count
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Badges").font(Theme.title(18))
+                Spacer()
+                Text("\(earned) of \(snap.badges.count)").font(Theme.text(.footnote)).foregroundStyle(.secondary)
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 2), spacing: 10) {
+                ForEach(snap.badges) { badge in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Image(systemName: badge.earned ? "checkmark.seal.fill" : "seal")
+                                .foregroundStyle(badge.earned ? Color.accentColor : .secondary)
+                            Text(badge.title).font(Theme.text(.subheadline, .bold)).lineLimit(1).minimumScaleFactor(0.8)
+                        }
+                        Text(badge.detail).font(Theme.text(.caption)).foregroundStyle(.secondary)
+                            .lineLimit(2, reservesSpace: true)
+                        if !badge.earned, badge.goal > 1 {
+                            ProgressView(value: min(max(badge.fraction, 0), 1)).tint(.secondary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(10)
+                    .background(Color.primary.opacity(badge.earned ? 0.08 : 0.03), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .opacity(badge.earned ? 1 : 0.75)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(badge.title), \(badge.earned ? "earned" : "not earned yet"). \(badge.detail)")
+                }
+            }
+        }
         .card()
     }
 
@@ -336,7 +392,7 @@ struct StatsView: View {
 
     private var insights: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Worth knowing").font(Theme.title(18)).padding(.bottom, 6)
+            Text("Highlights").font(Theme.title(18)).padding(.bottom, 6)
             ForEach(snap.insights) { item in
                 HStack(spacing: 12) {
                     Image(systemName: item.symbol)
@@ -361,7 +417,7 @@ struct StatsView: View {
         let hi = max(lo + 50, min(Stats.maxIndex, (((values.max() ?? 0) + 20) / 50).rounded(.up) * 50))
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Index").font(Theme.title(18))
+                Text("Rating trend").font(Theme.title(18))
                 Spacer()
                 if values.count > 1, let first = values.first, let last = values.last {
                     Text("\(Int(first.rounded())) to \(Int(last.rounded()))")
@@ -369,22 +425,22 @@ struct StatsView: View {
                 }
             }
             if snap.history.count < 2 {
-                Text("Play on two or more days in this range to see a trend.")
+                Text("Play on at least two days in this range to unlock your trend.")
                     .font(Theme.text(.subheadline)).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, minHeight: 80)
             } else {
                 Chart {
                     ForEach(snap.history, id: \.day) { p in
-                        AreaMark(x: .value("Day", p.day, unit: .day), yStart: .value("Base", lo), yEnd: .value("Index", p.index))
+                        AreaMark(x: .value("Day", p.day, unit: .day), yStart: .value("Base", lo), yEnd: .value("Rating", p.index))
                             .interpolationMethod(.monotone)
                             .foregroundStyle(LinearGradient(colors: [Color.primary.opacity(0.16), .clear], startPoint: .top, endPoint: .bottom))
-                        LineMark(x: .value("Day", p.day, unit: .day), y: .value("Index", p.index))
+                        LineMark(x: .value("Day", p.day, unit: .day), y: .value("Rating", p.index))
                             .interpolationMethod(.monotone)
                             .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
                             .foregroundStyle(Color.primary)
                     }
                     if let last = snap.history.last {
-                        PointMark(x: .value("Day", last.day, unit: .day), y: .value("Index", last.index))
+                        PointMark(x: .value("Day", last.day, unit: .day), y: .value("Rating", last.index))
                             .foregroundStyle(Color.primary)
                     }
                 }
@@ -427,7 +483,7 @@ struct StatsView: View {
     private func note(_ row: StatsSnapshot.AreaRow) -> String {
         guard let index = row.index else { return "Not played yet" }
         let diff = Int((index - snap.overall).rounded())
-        return diff == 0 ? "Level with your index" : diff > 0 ? "\(diff) above your index" : "\(-diff) below your index"
+        return diff == 0 ? "Right on your rating" : diff > 0 ? "\(diff) above your rating" : "\(-diff) below your rating"
     }
 
     private var activity: some View {
@@ -436,7 +492,7 @@ struct StatsView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Activity").font(Theme.title(18))
                 Spacer()
-                Text("\(snap.activeDays) active days, longest streak \(snap.longestStreak)")
+                Text("\(snap.activeDays) days played, best streak \(snap.longestStreak)")
                     .font(Theme.text(.footnote)).foregroundStyle(.secondary)
             }
             // 16 weeks, oldest on the left, today at the bottom right.
@@ -490,7 +546,7 @@ struct StatsView: View {
             .contentMargins(.horizontal, 16, for: .scrollContent)
             .padding(.horizontal, -16)
             if untried > 0 {
-                Text(untried == 1 ? "1 game not tried yet" : "\(untried) games not tried yet")
+                Text(untried == 1 ? "1 game left to try" : "\(untried) games left to try")
                     .font(Theme.text(.subheadline)).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
@@ -520,7 +576,7 @@ struct StatsView: View {
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.primary.opacity(0.06), lineWidth: 1))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(row.game.name), index \(Int((row.index ?? 0).rounded())), level \(row.level ?? 1)")
+        .accessibilityLabel("\(row.game.name), rating \(Int((row.index ?? 0).rounded())), level \(row.level ?? 1)")
         .accessibilityAddTraits(.isButton)
     }
 }
@@ -542,13 +598,13 @@ struct GameStatsView: View {
                     let levels = sorted.indices.map { Stats.level(for: Array(sorted[...$0])) }
                     HStack(spacing: 12) {
                         tile("\(levels.last ?? 1)", "Level")
-                        tile("\(Int((Stats.gameIndex(sorted, refScore: game.refScore) ?? 0).rounded()))", "Index")
+                        tile("\(Int((Stats.gameIndex(sorted, refScore: game.refScore) ?? 0).rounded()))", "Rating")
                         tile("\(sorted.map(\.score).max() ?? 0)", "Best")
                     }
                     HStack(spacing: 12) {
                         tile("\(sorted.count)", "Rounds")
                         tile("\(sorted.map(\.peakLevel).max() ?? 1)", "Peak level")
-                        tile("\(sorted.map(\.score).reduce(0, +) / sorted.count)", "Average")
+                        tile(Rank.rank(forLevel: levels.last ?? 1).title, "Rank")
                     }
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Level over time").font(Theme.title(18))
@@ -559,7 +615,7 @@ struct GameStatsView: View {
                         }
                         .chartYScale(domain: 1...GameSession.maxLevel)
                         .frame(height: 140)
-                        Text("Mokh adjusts difficulty to keep each round challenging, so accuracy stays about the same. Your level is the measure of progress.")
+                        Text("Mokh tunes every round to push you, so accuracy holds steady. Your level is the real scoreboard.")
                             .font(Theme.text(.caption)).foregroundStyle(.secondary)
                     }
                     .card()

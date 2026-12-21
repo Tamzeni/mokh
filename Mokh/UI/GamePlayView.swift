@@ -38,7 +38,7 @@ struct GamePlayView: View {
                     begin(practice: wantsPractice)
                 }
             case .countdown:
-                CountdownView(color: game.area.color, label: practice ? "Practice" : game.name) {
+                CountdownView(color: game.area.color, label: practice ? "Warm-up" : game.name) {
                     stage = .playing
                     session.start()
                     // Ask UIKit, not the environment: a cover presented at launch can hold a stale scenePhase.
@@ -135,7 +135,7 @@ struct GameHUD: View {
                         .contentTransition(.numericText())
                         .animation(.snappy, value: session.score)
                         .accessibilityIdentifier("hud.score")
-                    Text(session.isPractice ? "PRACTICE" : "LEVEL \(session.level)")
+                    Text(session.isPractice ? "WARM-UP" : "LEVEL \(session.level)")
                         .font(Theme.text(.caption2, .heavy))
                         .foregroundStyle(game.area.color)
                         .padding(.horizontal, 8).padding(.vertical, 2)
@@ -307,11 +307,11 @@ struct HowToView: View {
                     .buttonStyle(ChoiceButtonStyle(tint: game.area.color))
                     .accessibilityIdentifier("howto.next")
             } else {
-                Button(firstTime ? "Try a practice round" : "Practice") { start(true) }
+                Button(firstTime ? "Warm up first" : "Warm-up") { start(true) }
                     .buttonStyle(ChoiceButtonStyle(tint: game.area.color))
                     .accessibilityIdentifier("howto.practice")
             }
-            Button(firstTime ? "Skip to the game" : "Play") { start(false) }
+            Button(firstTime ? "Jump straight in" : "Play") { start(false) }
                 .font(Theme.body().weight(.bold))
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("howto.play")
@@ -334,23 +334,37 @@ struct ResultsView: View {
     @State private var armed = false
 
     /// Saved level before and after this round.
+    private var levels: (before: Int, after: Int) {
+        (Stats.level(for: earlier),
+         Stats.level(for: earlier + [Play(gameID: game.id, date: .now, score: session.score,
+                                          peakLevel: session.peakLevel, endLevel: session.level)]))
+    }
+
+    /// The results headline: reacts to the round against the player's own history only.
+    static func headline(first: Bool, isBest: Bool, levelChange: Int) -> (text: String, symbol: String) {
+        if first { return ("First round on the board", "flag.checkered") }
+        if isBest { return levelChange > 0 ? ("New best and a level up", "trophy.fill") : ("New personal best", "trophy.fill") }
+        if levelChange > 0 { return ("Level up. It gets tougher.", "arrow.up.circle.fill") }
+        if levelChange < 0 { return ("Down a level. Win it back.", "arrow.down.circle.fill") }
+        return ("Round in the books", "checkmark.circle.fill")
+    }
+
     private var levelChange: some View {
-        let before = Stats.level(for: earlier)
-        let after = Stats.level(for: earlier + [Play(gameID: game.id, date: .now, score: session.score,
-                                                      peakLevel: session.peakLevel, endLevel: session.level)])
+        let (before, after) = levels
         return HStack(spacing: 8) {
             Text("Level \(before)")
             if after != before {
                 Image(systemName: after > before ? "arrow.up.right" : "arrow.down.right")
                 Text("\(after)")
             }
+            Text("· \(Rank.rank(forLevel: after).title)").foregroundStyle(.secondary)
         }
         .font(Theme.body(17).weight(.bold))
         .foregroundStyle(after > before ? Theme.good : after < before ? Theme.bad : .secondary)
         .padding(.horizontal, 14).padding(.vertical, 8)
         .background(Theme.card, in: Capsule())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(after == before ? "Level \(before)" : "Level \(before) to \(after)")
+        .accessibilityLabel((after == before ? "Level \(before)" : "Level \(before) to \(after)") + ", rank \(Rank.rank(forLevel: after).title)")
         .accessibilityIdentifier("results.level")
         .changeEffect(.shine, value: revealed, isEnabled: after > before)
     }
@@ -362,11 +376,10 @@ struct ResultsView: View {
         ScrollView {
             VStack(spacing: 16) {
                 Text(game.name).font(Theme.title(22)).foregroundStyle(.secondary)
-                if isBest {
-                    Label(earlier.isEmpty ? "First score" : "New best", systemImage: "trophy.fill")
-                        .font(Theme.body().weight(.bold))
-                        .foregroundStyle(game.area.color)
-                }
+                let head = Self.headline(first: earlier.isEmpty, isBest: isBest, levelChange: levels.after - levels.before)
+                Label(head.text, systemImage: head.symbol)
+                    .font(Theme.body().weight(.bold))
+                    .foregroundStyle(game.area.color)
                 ZStack {
                     Circle().stroke(game.area.color.opacity(0.15), lineWidth: 14)
                     Circle().trim(from: 0, to: revealed ? index / 1000 : 0)
@@ -380,7 +393,7 @@ struct ResultsView: View {
                             .lineLimit(1)
                             .contentTransition(.numericText())
                             .accessibilityIdentifier("results.score")
-                        Text("Index \(Int(index.rounded()))")
+                        Text("Rating \(Int(index.rounded()))")
                             .font(Theme.body(16).weight(.bold))
                             .foregroundStyle(game.area.color)
                     }
@@ -392,15 +405,15 @@ struct ResultsView: View {
                 HStack(spacing: 12) {
                     stat("Accuracy", "\(Int((session.accuracy * 100).rounded()))%")
                     stat("Peak level", "\(session.peakLevel)")
-                    stat("Best streak", "\(session.bestStreak)")
+                    stat("Best combo", "\(session.bestStreak)")
                 }
                 HStack(spacing: 12) {
-                    stat("Correct", "\(session.correctCount)")
-                    stat("Mistakes", "\(session.wrongCount)")
-                    stat("Your best", "\(max(best ?? 0, session.score))")
+                    stat("Hits", "\(session.correctCount)")
+                    stat("Misses", "\(session.wrongCount)")
+                    stat("All-time best", "\(max(best ?? 0, session.score))")
                 }
                 if let p = Stats.percentile(of: session.score, among: earlier) {
-                    Text("Better than or equal to \(p)% of your earlier rounds")
+                    Text("Beats or ties \(p)% of your earlier rounds")
                         .font(Theme.text(.footnote))
                         .foregroundStyle(.secondary)
                 }

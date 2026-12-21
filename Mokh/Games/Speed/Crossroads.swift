@@ -6,15 +6,15 @@ import SwiftUI
 extension GameInfo {
     static let crossroads = GameInfo(
         id: "crossroads",
-        name: "Crossroads",
+        name: "Signal Boss",
         area: .speed,
-        tagline: "Keep the junction moving without a crash.",
+        tagline: "Run the junction. No crashes, no jams.",
         symbol: "road.lanes",
         howTo: [
             HowToStep(symbol: "road.lanes", title: "Cars meet in the middle",
-                      text: "Cars drive toward a junction, first from two roads and later from all four sides. Every car that gets across scores."),
+                      text: "Cars head for a junction, from two roads at first and later from all four sides. Every car that gets across scores."),
             HowToStep(symbol: "hand.raised.fill", title: "Tap a road to hold it",
-                      text: "Tap anywhere on a road to switch its signal between Go and Hold. Held cars wait at the line and drive off when you tap again."),
+                      text: "Tap anywhere on a road to switch its signal between Go and Hold. Held cars wait at the line and pull away when you tap again."),
             HowToStep(symbol: "exclamationmark.triangle.fill", title: "No crashes, no jams",
                       text: "Cars from crossing roads must never meet in the middle. Do not let a queue reach the edge, and never keep a car with a flashing beacon waiting."),
         ],

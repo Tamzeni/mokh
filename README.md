@@ -3,7 +3,7 @@
 [![Tests](https://github.com/Tamzeni/mokh/actions/workflows/tests.yml/badge.svg)](https://github.com/Tamzeni/mokh/actions/workflows/tests.yml)
 
 **Mokh** (Arabic for "brain") is an offline brain-training app for iPhone: 27 original mini-games across
-six skill areas, an adaptive level per game and a 0-1000 index that tracks how you are doing.
+six skill areas, an adaptive level per game and a 0-1000 rating that tracks how you are doing.
 
 No account, no network, no ads. Everything stays on the device.
 
@@ -11,16 +11,16 @@ No account, no network, no ads. Everything stays on the device.
 
 <p align="center">
   <img src="docs/screenshots/home.png" width="19%" alt="Home screen">
-  <img src="docs/screenshots/ricochet.png" width="19%" alt="Ricochet">
-  <img src="docs/screenshots/pourOver.png" width="19%" alt="Pour Over">
-  <img src="docs/screenshots/sumDrop.png" width="19%" alt="Sum Drop">
-  <img src="docs/screenshots/crossroads.png" width="19%" alt="Crossroads">
+  <img src="docs/screenshots/ricochet.png" width="19%" alt="Blind Bounce">
+  <img src="docs/screenshots/pourOver.png" width="19%" alt="Fill Line">
+  <img src="docs/screenshots/sumDrop.png" width="19%" alt="Free Fall">
+  <img src="docs/screenshots/crossroads.png" width="19%" alt="Signal Boss">
 </p>
 <p align="center">
-  <img src="docs/screenshots/gridRecall.png" width="19%" alt="Grid Recall">
-  <img src="docs/screenshots/inkClash.png" width="19%" alt="Ink Clash">
-  <img src="docs/screenshots/scaleSense.png" width="19%" alt="Scale Sense">
-  <img src="docs/screenshots/tracker.png" width="19%" alt="Tracker">
+  <img src="docs/screenshots/gridRecall.png" width="19%" alt="Afterglow">
+  <img src="docs/screenshots/inkClash.png" width="19%" alt="Ink Trap">
+  <img src="docs/screenshots/scaleSense.png" width="19%" alt="Heavyweight">
+  <img src="docs/screenshots/tracker.png" width="19%" alt="Shell Game">
   <img src="docs/screenshots/stats.png" width="19%" alt="Stats screen">
 </p>
 
@@ -30,7 +30,7 @@ No account, no network, no ads. Everything stays on the device.
 - **Adaptive difficulty** - three right answers in a row raise the level, one miss lowers it (levels 1-20).
   Each game remembers your level between rounds.
 - **Today's session** - three games picked from the areas you played least, played back to back.
-- **Stats** - an index per game, per area and overall, compared only against your own history: change over
+- **Stats** - a rating per game, per area and overall, compared only against your own history: change over
   7 days, 30 days or all time, a trend chart, an activity grid and plain-language insights.
 - **Touch first** - swipes, drags and taps rather than rows of buttons.
 - **How to play** - a short intro before each game's first round, and again from the pause menu.
@@ -42,12 +42,12 @@ No account, no network, no ads. Everything stays on the device.
 
 | Area | Games |
 |---|---|
-| Speed | Twin Check, Quick Sort, Flash Count, Tap Rush, Crossroads |
-| Memory | Grid Recall, Path Echo, Back Track, Pair Vault, Ricochet |
-| Attention | Center Arrow, Odd One, Hold Fire, Tracker, Pour Over |
-| Flexibility | Ink Clash, Rule Flip, Shape Shift, Opposite Day |
-| Problem solving | Sequence Lab, Scale Sense, Spin Match, Pattern Grid |
-| Math | Sum Drop, Greater Side, Missing Sign, Target Total |
+| Speed | Same Again, Bin Blitz, Dot Burst, Tile Dash, Signal Boss |
+| Memory | Afterglow, Light Trail, Rewind, Pair Heist, Blind Bounce |
+| Attention | Dead Centre, Misfit, Hair Trigger, Shell Game, Fill Line |
+| Flexibility | Ink Trap, Switch Up, Rule Hunt, Contrarian |
+| Problem solving | Next in Line, Heavyweight, Flip Side, Missing Piece |
+| Math | Free Fall, Face Off, Sign Here, Nail It |
 
 The games are built on public cognitive-science paradigms (n-back, flanker, Stroop, go/no-go,
 task switching, mental rotation and others), with Mokh's own names, art and code.
@@ -74,7 +74,7 @@ from `~/.appstoreconnect/mokh.env`, outside the repo.
 ## Project layout
 
 - `Mokh/Core` - `GameSession` (clock, score, level staircase), `GameInfo`, `Catalog`,
-  `Stats` (index maths) and the SwiftData `PlayRecord`.
+  `Stats` (rating maths) and the SwiftData `PlayRecord`.
 - `Mokh/UI` - home, the game host (how-to, practice, countdown, HUD, pause, results) and stats screens.
 - `Mokh/Games/<Area>/<Game>.swift` - one file per game: its `GameInfo`, a pure `Logic` struct
   and its view. `Speed/TwinCheck.swift` is the reference to copy when adding a game.
@@ -93,11 +93,11 @@ Debug builds only:
 
 `shots.sh <dir> [level]` screenshots every game mid-round in the booted simulator.
 
-## How the index works
+## How the rating works
 
-A round's index is `1000 * (1 - exp(-score / refScore))`, where `refScore` is the game's reference
-score for a strong round. A game's index is the mean of the best 3 of its last 10 rounds, an area's
-index is the mean of its played games, and the overall index is the mean of the areas played.
+A round's rating is `1000 * (1 - exp(-score / refScore))`, where `refScore` is the game's reference
+score for a strong round. A game's rating is the mean of the best 3 of its last 10 rounds, an area's
+rating is the mean of its played games, and the overall rating is the mean of the areas played.
 
 ## Versioning
 

@@ -5,19 +5,19 @@ import SwiftUI
 extension GameInfo {
     static let oppositeDay = GameInfo(
         id: "oppositeDay",
-        name: "Opposite Day",
+        name: "Contrarian",
         area: .flexibility,
-        tagline: "Follow the arrow, or do the opposite.",
+        tagline: "Follow the arrow, or swipe against it.",
         symbol: "arrow.uturn.left.circle.fill",
         howTo: [
             HowToStep(symbol: "arrow.right.circle.fill", title: "Green: follow",
-                      text: "A solid green arrow marked FOLLOW: swipe anywhere on the screen the way it points."),
+                      text: "Solid green arrow marked FOLLOW: swipe anywhere, the way it points."),
             HowToStep(symbol: "arrow.left.circle", title: "Red: opposite",
-                      text: "An outlined red arrow marked OPPOSITE: swipe the other way."),
+                      text: "Outlined red arrow marked OPPOSITE: swipe the other way."),
             HowToStep(symbol: "arrow.down.square.fill", title: "Blue: where it sits",
-                      text: "Later you swipe up and down too, and the arrow moves off centre. A blue square arrow marked WHERE IT SITS: swipe towards its spot, not where it points."),
+                      text: "Later you swipe up and down too, and the arrow drifts off centre. Blue square arrow marked WHERE IT SITS: swipe towards its spot, not where it points."),
             HowToStep(symbol: "timer", title: "Be quick",
-                      text: "Swipe before the bar runs out. It gets shorter as you climb."),
+                      text: "Swipe before the bar runs out. It shrinks as you climb."),
         ],
         // ~58 correct at ~0.9 s each with ~4 slips or timeouts, level peaks near 15: average level ~8 -> 58 x 10 x 8 = 4640
         refScore: 4400,

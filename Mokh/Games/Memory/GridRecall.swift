@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let gridRecall = GameInfo(
         id: "gridRecall",
-        name: "Grid Recall",
+        name: "Afterglow",
         area: .memory,
-        tagline: "Tap back the tiles that lit up.",
+        tagline: "Tiles light up. Tap back every one.",
         symbol: "square.grid.3x3.topleft.filled",
         howTo: [
             HowToStep(symbol: "square.grid.3x3.topleft.filled", title: "Watch the grid",
-                      text: "Some tiles light up for a moment, then go dark."),
+                      text: "Tiles flash on for a moment, then go dark."),
             HowToStep(symbol: "hand.draw.fill", title: "Tap them back",
-                      text: "Tap every tile that was lit, in any order, or paint across them in one stroke. One wrong tile ends the try."),
+                      text: "Tap every lit tile in any order, or paint across them in one stroke. One wrong tile ends the try."),
             HowToStep(symbol: "arrow.up.right", title: "It grows",
-                      text: "Higher levels use bigger grids, more tiles and a shorter look."),
+                      text: "Climb for bigger grids, more tiles and a shorter look."),
         ],
         // ~15 trials of ~4 s, 3 per level L1-L5 at 5*L*k: 3*(15+30+60+80+125) = 930, minus a miss
         refScore: 900,

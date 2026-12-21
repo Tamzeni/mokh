@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let tapRush = GameInfo(
         id: "tapRush",
-        name: "Tap Rush",
+        name: "Tile Dash",
         area: .speed,
-        tagline: "Tap the tiles in order, fast.",
+        tagline: "Hit every tile in order. Fast.",
         symbol: "number.square.fill",
         howTo: [
             HowToStep(symbol: "square.grid.3x3.fill", title: "Find the order",
-                      text: "Numbered tiles are scattered on the board. Tap them in order, starting from 1."),
+                      text: "Numbered tiles are scattered across the board. Tap them in order, from 1."),
             HowToStep(symbol: "bolt.fill", title: "Clear the board",
-                      text: "Each cleared board scores and deals a new one. Bigger boards at higher levels score more."),
+                      text: "Every cleared board scores and deals a new one. Bigger boards at higher levels score more."),
             HowToStep(symbol: "textformat.abc", title: "New orders",
-                      text: "Later boards count down, or mix numbers and letters: 1, A, 2, B and so on. A wrong tap costs a level."),
+                      text: "Later boards count down, or mix numbers and letters: 1, A, 2, B and on. A wrong tap costs a level."),
         ],
         // ~21 boards climbing to level 7, 3 per level, sum of tiles x level over L1-7 = 174: 3 x 3 x 174 = 1566, minus slips
         refScore: 1500,

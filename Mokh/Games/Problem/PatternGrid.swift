@@ -5,9 +5,9 @@ import SwiftUI
 extension GameInfo {
     static let patternGrid = GameInfo(
         id: "patternGrid",
-        name: "Pattern Grid",
+        name: "Missing Piece",
         area: .problem,
-        tagline: "Complete the 3 by 3 pattern.",
+        tagline: "Find the piece that completes the grid.",
         symbol: "square.grid.3x3.square",
         howTo: [
             HowToStep(symbol: "square.grid.3x3.fill", title: "Study the grid",
@@ -15,7 +15,7 @@ extension GameInfo {
             HowToStep(symbol: "questionmark.square.fill", title: "Fill the gap",
                       text: "Tap the option that belongs in the empty bottom-right square."),
             HowToStep(symbol: "lightbulb.fill", title: "Know the rules",
-                      text: "A feature can stay the same along a row, stay the same down a column, or show each of its three looks once in every row."),
+                      text: "A feature can hold steady along a row, hold steady down a column, or show each of its three looks once in every row."),
         ],
         // ~16 puzzles: 9 at ~3 s (L1-3) + 6 at ~4.5 s (L4-5) + 1 at L6 = 58.5 s; (3 x (1+...+5) + 6) x 40 = 2040
         refScore: 2000,

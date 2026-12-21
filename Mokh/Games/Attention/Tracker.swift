@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let tracker = GameInfo(
         id: "tracker",
-        name: "Tracker",
+        name: "Shell Game",
         area: .attention,
-        tagline: "Keep your eyes on the marked dots.",
+        tagline: "Track the marked dots through the shuffle.",
         symbol: "point.3.connected.trianglepath.dotted",
         howTo: [
             HowToStep(symbol: "circle.circle.fill", title: "Mark the targets",
-                      text: "Some dots light up for a moment. Those are your targets."),
+                      text: "Some dots light up for a moment. Those are yours."),
             HowToStep(symbol: "scope", title: "Follow them",
-                      text: "All dots turn the same and move around. Keep track of your targets."),
+                      text: "Every dot turns the same and the shuffle starts. Keep your eyes on yours."),
             HowToStep(symbol: "hand.tap.fill", title: "Find them again",
-                      text: "When the dots stop, tap every target. One wrong tap ends the round. Higher levels add targets, dots and speed."),
+                      text: "When the dots stop, tap every target. One wrong tap ends the round. Later: more targets, more dots, more speed."),
         ],
         refScore: 1400, // ~9 trials of ~6.5 s, all correct at levels 1,1,1,2,2,2,3,3,3 (sum 18), k = 2: 18 x 40 x 2
         makeView: { AnyView(TrackerView(session: $0)) }
@@ -164,10 +164,10 @@ struct TrackerView: View {
         guard let trial else { return " " }
         let k = trial.targets.count
         switch phase {
-        case .show: return "Remember the \(k) lit dots"
-        case .move: return "Follow them"
+        case .show: return "Lock on to the \(k) lit dots"
+        case .move: return "Keep tracking"
         case .answer: return "Tap the \(k) dots (\(picks.count) of \(k))"
-        case .result: return won ? "All found" : "These were the dots"
+        case .result: return won ? "All found" : "These were yours"
         }
     }
 

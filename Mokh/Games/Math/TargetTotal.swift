@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let targetTotal = GameInfo(
         id: "targetTotal",
-        name: "Target Total",
+        name: "Nail It",
         area: .math,
-        tagline: "Pick tiles that add up to the target.",
+        tagline: "Pick tiles that hit the target exactly.",
         symbol: "target",
         howTo: [
             HowToStep(symbol: "target", title: "Hit the target",
-                      text: "Tap number tiles, or drag across them in one stroke, so they add up exactly to the target. Your running total follows your finger."),
+                      text: "Tap number tiles, or drag across them in one stroke, to hit the target exactly. Your running total follows your finger."),
             HowToStep(symbol: "hand.draw.fill", title: "Change your mind",
-                      text: "Tap a picked tile again to drop it, or slide back one tile to undo the last pick. Going over the target clears your picks and costs a miss."),
+                      text: "Tap a picked tile again to drop it, or slide back one tile to undo the last pick. Overshoot and your picks clear, costing a miss."),
             HowToStep(symbol: "square.grid.3x3.fill", title: "Bigger boards",
-                      text: "Later targets need at least three tiles, the board grows to 5 × 5, and negative tiles appear. Pick those first."),
+                      text: "Later targets need three tiles or more, the board grows to 5 × 5, and negative tiles appear. Grab those first."),
         ],
         // ~18 two-tile targets: 9 at ~2.5 s (L1-3) + 9 at ~3.5 s (L4-6) = 54 s, the first L7 three-tile target (~7 s) misses the bell: 20 x 2 x 3 x (1+...+6) = 2520
         refScore: 2500,

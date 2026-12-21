@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let greaterSide = GameInfo(
         id: "greaterSide",
-        name: "Greater Side",
+        name: "Face Off",
         area: .math,
-        tagline: "Which side is worth more?",
+        tagline: "Size up both sides. Tap the bigger one.",
         symbol: "greaterthan.circle.fill",
         howTo: [
             HowToStep(symbol: "greaterthan.circle.fill", title: "Pick the bigger one",
-                      text: "Two sides appear. Work out each one and tap the side with the larger value."),
+                      text: "Two sides square up. Work out each one and tap the side worth more."),
             HowToStep(symbol: "equal.circle.fill", title: "Sometimes equal",
-                      text: "From the middle levels an Equal button appears. Tap it when both sides have the same value."),
+                      text: "From the middle levels an Equal button appears. Tap it when it is a tie."),
             HowToStep(symbol: "percent", title: "It gets trickier",
-                      text: "Plain numbers grow into sums, products, mixed sums like 3 + 4 × 2, then fractions and percentages."),
+                      text: "Plain numbers turn into sums, products, mixed sums like 3 + 4 × 2, then fractions and percentages."),
         ],
         // ~33 correct at ~1.8 s each: levels 1-11 three each = 10 x 3 x 66 = 1980
         refScore: 2000,
@@ -154,7 +154,7 @@ struct GreaterSideView: View {
     var body: some View {
         VStack(spacing: 16) {
             Spacer()
-            Text("Tap the greater side")
+            Text("Tap the bigger side")
                 .font(Theme.body(16).weight(.bold))
                 .foregroundStyle(Area.math.color)
                 .padding(.horizontal, 14).padding(.vertical, 6)

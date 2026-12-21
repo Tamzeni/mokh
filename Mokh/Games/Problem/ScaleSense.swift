@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let scaleSense = GameInfo(
         id: "scaleSense",
-        name: "Scale Sense",
+        name: "Heavyweight",
         area: .problem,
-        tagline: "Read the scales, find the heaviest.",
+        tagline: "Read the scales. Call heaviest or lightest.",
         symbol: "scalemass.fill",
         howTo: [
             HowToStep(symbol: "scalemass.fill", title: "Read the scales",
-                      text: "Each scale dips toward the heavier side. A flat scale means both sides weigh the same."),
+                      text: "Each scale dips toward the heavier side. A flat scale means a tie."),
             HowToStep(symbol: "arrow.down.circle.fill", title: "Find the one asked for",
-                      text: "Combine what the scales tell you and tap the heaviest shape, or the lightest when asked."),
+                      text: "Put the clues together and tap the heaviest shape, or the lightest when asked."),
             HowToStep(symbol: "square.stack.3d.up.fill", title: "More to weigh",
-                      text: "Higher levels add more shapes, more scales and pans holding several shapes at once."),
+                      text: "Later: more shapes, more scales and pans holding several shapes at once."),
         ],
         // ~20 puzzles: 6 at ~1.5 s (L1-2) + 6 at ~2.5 s (L3-4) + 3 at ~3 s (L5) + 5 at ~4.5 s (L6-7) = 55.5 s; (3 x (1+...+6) + 2 x 7) x 25 = 1925
         refScore: 1900,

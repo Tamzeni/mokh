@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let pairVault = GameInfo(
         id: "pairVault",
-        name: "Pair Vault",
+        name: "Pair Heist",
         area: .memory,
-        tagline: "Unlock matching pairs from memory.",
+        tagline: "Crack the board, one pair at a time.",
         symbol: "rectangle.on.rectangle.angled",
         howTo: [
             HowToStep(symbol: "lock.fill", title: "Locked cards",
-                      text: "Each card hides a symbol. Every symbol is on exactly two cards."),
+                      text: "Every card hides a symbol, and every symbol is on exactly two cards."),
             HowToStep(symbol: "hand.tap.fill", title: "Open two",
-                      text: "Tap two cards. A matching pair stays open. Otherwise they close again."),
+                      text: "Tap two cards. A match stays open. Anything else locks again."),
             HowToStep(symbol: "brain.head.profile", title: "Remember what you saw",
-                      text: "A first look is free, but a miss on a card you have already seen counts as a mistake. Clear a board to get a bigger one."),
+                      text: "A first look is free, but missing a card you have already seen costs you. Clear the board to unlock a bigger one."),
         ],
         // ~20 pairs at ~3 s each, mean level ~5, mean board ~4.5 pairs, 3*L*pairs: 20 * 3*5*4.5 = 1350, minus misses
         refScore: 1300,

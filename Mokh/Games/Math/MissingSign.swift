@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let missingSign = GameInfo(
         id: "missingSign",
-        name: "Missing Sign",
+        name: "Sign Here",
         area: .math,
-        tagline: "Which sign makes the equation true?",
+        tagline: "Drop in the sign that makes it true.",
         symbol: "questionmark.square.dashed",
         howTo: [
             HowToStep(symbol: "questionmark.square.dashed", title: "Find the sign",
-                      text: "An equation is missing its sign, like 7 ? 3 = 21. Tap +, −, × or ÷ to complete it."),
+                      text: "An equation is missing its sign, like 7 ? 3 = 21. Tap +, −, × or ÷ to finish it."),
             HowToStep(symbol: "checkmark.circle.fill", title: "Only one fits",
                       text: "Exactly one sign makes each equation true."),
             HowToStep(symbol: "square.split.2x1", title: "Two blanks",
-                      text: "Later equations have two blanks. Fill them left to right. × and ÷ are worked out before + and −."),
+                      text: "Later equations have two blanks. Fill them left to right. × and ÷ go before + and −."),
         ],
         // ~28 correct at ~2 s each: levels 1-9 three each + 1 at 10 = 10 x (3 x 45 + 10) = 1450
         refScore: 1450,

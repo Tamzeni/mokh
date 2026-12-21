@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let quickSort = GameInfo(
         id: "quickSort",
-        name: "Quick Sort",
+        name: "Bin Blitz",
         area: .speed,
-        tagline: "Send each shape to the bin it belongs in.",
+        tagline: "Fling every shape into the right bin.",
         symbol: "arrow.left.arrow.right",
         howTo: [
             HowToStep(symbol: "tray.2.fill", title: "Two bins",
-                      text: "A bin waits on each side and shows what belongs in it. A shape appears in the middle."),
+                      text: "A bin waits on each side, showing what it takes. A shape appears in the middle."),
             HowToStep(symbol: "hand.draw.fill", title: "Sort it",
-                      text: "Fling the shape left or right into the bin it belongs in."),
+                      text: "Fling the shape left or right into its bin."),
             HowToStep(symbol: "arrow.triangle.swap", title: "Watch the rules",
-                      text: "Later bins sort by colour, then by mixed rules. At higher levels the bins change often: the bins glow when they do."),
+                      text: "Later bins sort by colour, then by mixed rules. At higher levels the bins switch often, and glow when they do."),
         ],
         // ~70 sorts in 60 s (about 0.85 s each), ~65 correct at a mean level near 9: 65 x 10 x 9 = 5850
         refScore: 6000,

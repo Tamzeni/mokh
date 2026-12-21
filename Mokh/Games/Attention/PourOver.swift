@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let pourOver = GameInfo(
         id: "pourOver",
-        name: "Pour Over",
+        name: "Fill Line",
         area: .attention,
-        tagline: "Stop every cup on the line.",
+        tagline: "Stop every cup right on the line.",
         symbol: "cup.and.saucer.fill",
         howTo: [
             HowToStep(symbol: "cup.and.saucer.fill", title: "Cups are filling",
-                      text: "Each cup fills at its own pace. The brackets beside a cup mark where its order should stop."),
+                      text: "Every cup fills at its own pace. The brackets beside it mark where the order should stop."),
             HowToStep(symbol: "hand.tap.fill", title: "Tap to stop",
-                      text: "Tap a cup while the level is inside the brackets. Stopping too low or too high is a miss, and so is a cup that overflows."),
-            HowToStep(symbol: "drop.fill", title: "Keep an eye on all of them",
-                      text: "More cups join as you improve. Some orders get milk on top after the coffee, and some pours stop and start."),
+                      text: "Tap a cup while the level sits inside its brackets. Too low, too high or overflowing is a miss."),
+            HowToStep(symbol: "drop.fill", title: "Juggle them all",
+                      text: "More cups join as you climb. Some orders get milk on top after the coffee, and some pours stop and start."),
         ],
         // ~33 orders: levels 1-6 three each (630) + levels 7-10 three each at ~1.33 stages (1360) + 2 at 11 (290) = ~2280, less a few misses
         refScore: 2000,
