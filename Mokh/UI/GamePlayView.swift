@@ -1,4 +1,6 @@
 import SwiftUI
+import Pow
+import Vortex
 import SwiftData
 
 /// Hosts one game: how-to pages, practice round (first time), countdown, the round, results.
@@ -350,6 +352,7 @@ struct ResultsView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(after == before ? "Level \(before)" : "Level \(before) to \(after)")
         .accessibilityIdentifier("results.level")
+        .changeEffect(.shine, value: revealed, isEnabled: after > before)
     }
 
     var body: some View {
@@ -428,41 +431,16 @@ struct ResultsView: View {
     }
 }
 
-/// A short burst of falling paper for a new best. Draws nothing once it has run its course.
+/// A burst of confetti for a new best.
 struct Confetti: View {
-    @State private var start = Date.now
-    @State private var finished = false
-
     var body: some View {
-        if !finished {
-            TimelineView(.animation) { timeline in
-                Canvas { ctx, size in
-                    let t = timeline.date.timeIntervalSince(start)
-                    var rng = SeededRNG(seed: 7)
-                    for i in 0..<70 {
-                        let x0 = Double.random(in: 0...1, using: &rng)
-                        let speed = Double.random(in: 0.5...1.1, using: &rng)
-                        let sway = Double.random(in: -40...40, using: &rng)
-                        let spin = Double.random(in: 2...7, using: &rng)
-                        let delay = Double.random(in: 0...0.5, using: &rng)
-                        let life = t - delay
-                        guard life > 0 else { continue }
-                        let p = CGPoint(x: x0 * size.width + sin(life * 3) * sway,
-                                        y: -20 + life * speed * size.height * 0.55)
-                        var piece = ctx
-                        piece.translateBy(x: p.x, y: p.y)
-                        piece.rotate(by: .radians(life * spin))
-                        piece.opacity = max(0, 1 - life / 2.6)
-                        piece.fill(Path(roundedRect: CGRect(x: -5, y: -3, width: 10, height: 6), cornerRadius: 1.5),
-                                   with: .color(Theme.palette[i % Theme.palette.count]))
-                    }
-                }
+        VortexViewReader { proxy in
+            VortexView(.confetti) {
+                Rectangle().fill(.white).frame(width: 16, height: 16).tag("square")
+                Circle().fill(.white).frame(width: 16).tag("circle")
             }
             .ignoresSafeArea()
-            .task {
-                try? await Task.sleep(for: .seconds(3.2))
-                finished = true
-            }
+            .onAppear { proxy.burst() }
         }
     }
 }

@@ -1,0 +1,21 @@
+# Contributing
+
+Thanks for taking an interest. Bug reports, fixes and new game ideas are welcome.
+
+- **Bugs and ideas:** open an issue using one of the templates.
+- **Changes:** open a pull request against `main`; direct pushes are not allowed. Keep it small
+  and focused, one logical change per pull request.
+- **A new game** is one file under `Mokh/Games/<Area>/` (its `GameInfo`, a pure `Logic` struct and
+  its view; `Speed/TwinCheck.swift` is the reference), an entry in `Catalog`, and a generator
+  test in `MokhTests`.
+- **Keep it original.** Names, art, text and level designs must be your own. Do not copy another
+  app's games, characters, artwork or wording.
+- **Tests:** the unit tests run on every pull request. Run them locally first (see the README).
+  If you change shared round code, also run the end-to-end UI test.
+- **Dependencies:** please do not add new ones without discussing it in an issue first.
+- **Commits:** conventional commits with a sentence-case subject, for example
+  `fix(sum-drop): Keep answers within four digits`.
+
+Security problems: see [SECURITY.md](SECURITY.md), not the issue tracker.
+
+By contributing you agree that your contribution is licensed under GPL-3.0, see [LICENSE](LICENSE).

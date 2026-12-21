@@ -1,9 +1,13 @@
 # Mokh
 
+[![Tests](https://github.com/Tamzeni/mokh/actions/workflows/tests.yml/badge.svg)](https://github.com/Tamzeni/mokh/actions/workflows/tests.yml)
+
 **Mokh** (Arabic for "brain") is an offline brain-training app for iPhone: 27 original mini-games across
 six skill areas, an adaptive level per game and a 0-1000 index that tracks how you are doing.
 
-No account, no network, no ads, no dependencies. Everything stays on the device.
+No account, no network, no ads. Everything stays on the device.
+
+<p align="center"><img src="docs/demo.gif" width="240" alt="A tour of Mokh's screens"></p>
 
 <p align="center">
   <img src="docs/screenshots/home.png" width="19%" alt="Home screen">
@@ -17,7 +21,7 @@ No account, no network, no ads, no dependencies. Everything stays on the device.
   <img src="docs/screenshots/inkClash.png" width="19%" alt="Ink Clash">
   <img src="docs/screenshots/scaleSense.png" width="19%" alt="Scale Sense">
   <img src="docs/screenshots/tracker.png" width="19%" alt="Tracker">
-  <img src="docs/screenshots/patternGrid.png" width="19%" alt="Pattern Grid">
+  <img src="docs/screenshots/stats.png" width="19%" alt="Stats screen">
 </p>
 
 ## Features
@@ -28,7 +32,9 @@ No account, no network, no ads, no dependencies. Everything stays on the device.
 - **Stats** - an index per game, per area and overall, with charts of your history.
 - **Touch first** - swipes, drags and taps rather than rows of buttons.
 - **How to play** - a short intro before each game's first round, and again from the pause menu.
-- **Fully offline** - SwiftUI and SwiftData only, light and dark mode, iPhone portrait.
+- **Fully offline** - SwiftUI and SwiftData, light and dark mode, iPhone portrait. Two small MIT-licensed
+  Swift packages add particle and shine effects: [Vortex](https://github.com/twostraws/Vortex) and
+  [Pow](https://github.com/EmergeTools/Pow).
 
 ## Games
 
@@ -81,6 +87,7 @@ Debug builds only:
 - `-open <gameID>` - jump straight into a game.
 - `-level <n>` - start rounds at level n (1-20).
 - `-roundSeconds <n>` - round length.
+- `-demoData` - an in-memory store filled with a month of made-up rounds.
 
 `shots.sh <dir> [level]` screenshots every game mid-round in the booted simulator.
 
@@ -93,12 +100,12 @@ index is the mean of its played games, and the overall index is the mean of the 
 ## Versioning
 
 Mokh follows [semantic versioning](https://semver.org). Releases are tagged `vMAJOR.MINOR.PATCH`
-and listed under [Releases](../../releases).
+and listed under [Releases](../../releases); changes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Contributing
 
-Issues and pull requests are welcome. A new game is one file under `Mokh/Games/<Area>/` plus a
-generator test; please keep art, names and text original.
+Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Security problems go
+through [SECURITY.md](SECURITY.md).
 
 ## License
 

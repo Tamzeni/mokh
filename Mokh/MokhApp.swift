@@ -15,7 +15,7 @@ struct MokhApp: App {
         WindowGroup {
             RootView()
         }
-        .modelContainer(for: PlayRecord.self, inMemory: Launch.uiTest)
+        .modelContainer(for: PlayRecord.self, inMemory: Launch.uiTest || Launch.demoData)
     }
 }
 
@@ -30,7 +30,10 @@ enum Launch {
     static let roundSeconds: Double? = Double(UserDefaults.standard.string(forKey: "roundSeconds") ?? "")
     /// `-level <n>` starts rounds at that level.
     static let startLevel: Int? = UserDefaults.standard.object(forKey: "level") as? Int ?? Int(UserDefaults.standard.string(forKey: "level") ?? "")
+    /// `-demoData` fills an in-memory store with a month of made-up rounds (used for screenshots).
+    static let demoData = ProcessInfo.processInfo.arguments.contains("-demoData")
 #else
+    static let demoData = false
     static let uiTest = false
     static let openGame: String? = nil
     static let roundSeconds: Double? = nil
@@ -39,10 +42,34 @@ enum Launch {
 }
 
 struct RootView: View {
+    @Environment(\.modelContext) private var context
+
     var body: some View {
         TabView {
             Tab("Train", systemImage: "brain.head.profile") { HomeView() }
             Tab("Stats", systemImage: "chart.line.uptrend.xyaxis") { StatsView() }
         }
+#if DEBUG
+        .task { if Launch.demoData { seedDemoData() } }
+#endif
     }
+
+#if DEBUG
+    /// A month of improving rounds in most games, so the stats screens have something to show.
+    private func seedDemoData() {
+        var rng = SeededRNG(seed: 42)
+        for (n, game) in Catalog.all.enumerated() where n % 5 != 4 {
+            for round in 0..<12 {
+                let progress = Double(round) / 11
+                let skill = 0.35 + 0.75 * progress + Double.random(in: -0.12...0.12, using: &rng)
+                let level = min(GameSession.maxLevel, 2 + Int(progress * Double(6 + n % 7)))
+                let day = Double(11 - round) * 2.6 + Double.random(in: 0...0.02, using: &rng)
+                context.insert(PlayRecord(gameID: game.id, date: .now.addingTimeInterval(-day * 86_400),
+                                          score: Int(game.refScore * max(skill, 0.1)), correct: 20 + round * 2,
+                                          wrong: max(1, 6 - round / 2), peakLevel: level + 1, endLevel: level,
+                                          bestStreak: 5 + round))
+            }
+        }
+    }
+#endif
 }

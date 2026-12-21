@@ -29,6 +29,11 @@ struct HomeView: View {
                             }
                         }
                     }
+                    Text("Mokh \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        .accessibilityIdentifier("home.version")
                 }
                 .padding(16)
             }
