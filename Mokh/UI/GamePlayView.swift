@@ -136,7 +136,7 @@ struct GameHUD: View {
                         .animation(.snappy, value: session.score)
                         .accessibilityIdentifier("hud.score")
                     Text(session.isPractice ? "PRACTICE" : "LEVEL \(session.level)")
-                        .font(.caption2.weight(.heavy))
+                        .font(Theme.text(.caption2, .heavy))
                         .foregroundStyle(game.area.color)
                         .padding(.horizontal, 8).padding(.vertical, 2)
                         .background(game.area.color.opacity(0.14), in: Capsule())
@@ -275,7 +275,7 @@ struct HowToView: View {
             .foregroundStyle(.primary)
             Text(game.name).font(Theme.title(30))
             Text(game.area.title.uppercased())
-                .font(.caption.weight(.bold))
+                .font(Theme.text(.caption, .bold))
                 .foregroundStyle(game.area.color)
             TabView(selection: $page) {
                 ForEach(Array(game.howTo.enumerated()), id: \.offset) { i, step in
@@ -401,7 +401,7 @@ struct ResultsView: View {
                 }
                 if let p = Stats.percentile(of: session.score, among: earlier) {
                     Text("Better than or equal to \(p)% of your earlier rounds")
-                        .font(.footnote)
+                        .font(Theme.text(.footnote))
                         .foregroundStyle(.secondary)
                 }
                 Button("Play again", action: again)
@@ -424,7 +424,7 @@ struct ResultsView: View {
     private func stat(_ title: String, _ value: String) -> some View {
         VStack(spacing: 4) {
             Text(value).font(Theme.number(22))
-            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(title).font(Theme.text(.caption)).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
         .card()

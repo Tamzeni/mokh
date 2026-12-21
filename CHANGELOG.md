@@ -8,6 +8,12 @@ Versions follow [semantic versioning](https://semver.org).
 - Stats: each game shows its level, with a level-over-time chart; accuracy is no longer a headline number.
 - Stats: figures are computed once per new round instead of on every redraw, and cards scroll more cheaply.
 - New app icon: a brain in six colour panels, one per training area.
+- Stats redesign: a time range (7 days, 30 days, all), a six-arc index dial with the change over the range,
+  "Worth knowing" insights, a trend chart fitted to your data, area trend lines, an activity grid and a
+  carousel of recently played games.
+- Home redesign: a "today's session" card that plays three games from your least-played areas back to back,
+  the week's streak dots, and level progress on every game card.
+- Typeface: Rubik (SIL OFL 1.1) across the app. Text outside the game boards follows the system text size.
 
 ## 1.1.0 - 2026-12-21
 

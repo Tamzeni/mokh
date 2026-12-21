@@ -209,7 +209,7 @@ struct HoldFireView: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(newRule ? "NEW RULE - tap everything except" : "Tap everything except")
-                    .font(.caption.weight(.heavy))
+                    .font(Theme.text(.caption, .heavy))
                     .foregroundStyle(newRule ? Area.attention.color : .secondary)
                 Text(rule?.text ?? " ")
                     .font(Theme.title(24))

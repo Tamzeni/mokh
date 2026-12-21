@@ -4,25 +4,44 @@ import SwiftData
 struct HomeView: View {
     @Query(sort: \PlayRecord.date) private var records: [PlayRecord]
     @State private var playing: GameInfo?
+    /// The rest of a session in progress, and the round count when its current game started.
+    @State private var queue: [GameInfo] = []
+    @State private var roundsAtStart = 0
 
     var body: some View {
         let plays = records.map(\.play)
+        let levels = Dictionary(grouping: plays, by: \.gameID).mapValues { Stats.level(for: $0) }
         NavigationStack {
             ScrollView {
                 // Not lazy: 27 cards are cheap, and lazily created rows went missing from the
                 // accessibility tree after scrolling (VoiceOver and UI tests could not reach them).
                 VStack(alignment: .leading, spacing: 24) {
-                    HomeHero(plays: plays)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)).uppercased())
+                            .font(Theme.text(.caption, .semibold)).tracking(1.2).foregroundStyle(.secondary)
+                        Text("Mokh").font(Theme.text(.largeTitle, .heavy)).accessibilityAddTraits(.isHeader)
+                    }
+                    SessionCard(plays: plays, levels: levels) { picks in
+                        queue = Array(picks.dropFirst())
+                        roundsAtStart = records.count
+                        playing = picks.first
+                    }
                     ForEach(Area.allCases) { area in
+                        let games = Catalog.games(in: area)
                         VStack(alignment: .leading, spacing: 12) {
-                            Label(area.title, systemImage: area.symbol)
-                                .font(Theme.title(20))
-                                .foregroundStyle(area.color)
+                            HStack(alignment: .firstTextBaseline) {
+                                Label(area.title, systemImage: area.symbol)
+                                    .font(Theme.title(20))
+                                    .foregroundStyle(area.color)
+                                Spacer()
+                                Text((Stats.areaIndex(area, in: plays).map { "\(Int($0.rounded())) · " } ?? "") + "\(games.count) games")
+                                    .font(Theme.text(.footnote)).foregroundStyle(.secondary)
+                            }
                             // One carousel per area. Not lazy, for the same accessibility reason as above.
                             ScrollView(.horizontal) {
                                 HStack(spacing: 12) {
-                                    ForEach(Catalog.games(in: area)) { game in
-                                        card(game, plays).frame(width: 168)
+                                    ForEach(games) { game in
+                                        card(game, level: levels[game.id]).frame(width: 168)
                                     }
                                 }
                                 .scrollTargetLayout()
@@ -35,7 +54,7 @@ struct HomeView: View {
                         }
                     }
                     Text("Mokh \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
-                        .font(.footnote)
+                        .font(Theme.text(.footnote))
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity)
                         .accessibilityIdentifier("home.version")
@@ -43,73 +62,129 @@ struct HomeView: View {
                 .padding(16)
             }
             .background(Backdrop())
-            .navigationTitle("Mokh")
+            .toolbar(.hidden, for: .navigationBar)
         }
         .onAppear { if let id = Launch.openGame, playing == nil { playing = Catalog.game(id: id) } }
-        .fullScreenCover(item: $playing) { game in
+        .fullScreenCover(item: $playing, onDismiss: nextInSession) { game in
             GamePlayView(game: game)
         }
     }
 
-    private func card(_ game: GameInfo, _ plays: [Play]) -> some View {
-        Button { playing = game } label: {
-            let mine = plays.filter { $0.gameID == game.id }
-            GameCard(game: game, index: Stats.gameIndex(game, in: plays), level: mine.isEmpty ? nil : Stats.level(for: mine))
+    /// A session moves on only when the game that just closed recorded a round; quitting ends it.
+    private func nextInSession() {
+        guard !queue.isEmpty, records.count > roundsAtStart else { queue = []; return }
+        roundsAtStart = records.count
+        let next = queue.removeFirst()
+        DispatchQueue.main.async { playing = next }
+    }
+
+    private func card(_ game: GameInfo, level: Int?) -> some View {
+        Button { queue = []; playing = game } label: {
+            GameCard(game: game, level: level)
         }
         .buttonStyle(.plain)
         // One element with the card's own frame and a stable label.
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(game.name), \(plays.contains { $0.gameID == game.id } ? "level \(Stats.level(for: plays.filter { $0.gameID == game.id }))" : "new"), \(game.tagline)")
+        .accessibilityLabel("\(game.name), \(level.map { "level \($0)" } ?? "new"), \(game.tagline)")
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("game.\(game.id)")
     }
 }
 
-/// Today's summary at the top of the Train tab.
-struct HomeHero: View {
+/// Today's session at the top of the Train tab: three games from the least-played areas.
+struct SessionCard: View {
     let plays: [Play]
+    let levels: [String: Int]
+    let start: ([GameInfo]) -> Void
 
     var body: some View {
+        let picks = Stats.sessionPicks(in: plays)
         let index = Stats.overallIndex(in: plays)
         let streak = Stats.streak(in: plays)
-        HStack(spacing: 16) {
-            ZStack {
-                Circle().stroke(.white.opacity(0.25), lineWidth: 8)
-                Circle().trim(from: 0, to: (index ?? 0) / 1000)
-                    .stroke(.white, style: StrokeStyle(lineWidth: 8, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Text(index.map { "\(Int($0.rounded()))" } ?? "-")
-                    .font(Theme.number(24))
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("TODAY'S SESSION").font(Theme.text(.caption2, .heavy)).tracking(1.2).opacity(0.85)
+                    Text("\(picks.count) games, a few minutes").font(Theme.title(22))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(plays.isEmpty ? "A quick mix to get your first index." : "Picked from the areas you played least this week.")
+                        .font(Theme.text(.subheadline)).opacity(0.9)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 12)
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text(index.map { "\(Int($0.rounded()))" } ?? "-").font(Theme.number(30))
+                    Text("INDEX").font(Theme.text(.caption2, .heavy)).tracking(0.8).opacity(0.85)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(index.map { "Mokh index \(Int($0.rounded()))" } ?? "No index yet")
             }
-            .frame(width: 84, height: 84)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("MOKH INDEX").font(.caption.weight(.heavy)).opacity(0.8)
-                Text(index == nil ? "Play a game to get your index" : streak > 0 ? "\(streak) day streak" : "Play today to start a streak")
-                    .font(Theme.title(20))
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("\(Set(plays.map(\.gameID)).count) of \(Catalog.all.count) games tried")
-                    .font(.footnote.weight(.semibold)).opacity(0.85)
+            HStack(spacing: 8) {
+                ForEach(picks) { game in
+                    VStack(alignment: .leading, spacing: 6) {
+                        Image(systemName: game.symbol).font(.system(size: 15, weight: .bold))
+                        Text(game.name).font(Theme.text(.footnote, .bold))
+                            .lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
+                        Text(levels[game.id].map { "Level \($0)" } ?? "New").font(Theme.text(.caption2)).opacity(0.85)
+                    }
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.black.opacity(0.2), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .accessibilityElement(children: .combine)
+                }
             }
-            Spacer(minLength: 0)
+            Button { start(picks) } label: {
+                Text("Start session")
+                    .font(Theme.title(17))
+                    .foregroundStyle(Color.accentColor.deep)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("home.session.start")
+            HStack {
+                Text(streak > 0 ? "\(streak) day streak" : "Play today to start a streak").font(Theme.text(.footnote, .semibold))
+                Spacer()
+                week
+            }
         }
         .foregroundStyle(.white)
-        .padding(18)
+        .padding(20)
         .background {
             ZStack {
                 Theme.gradient(.accentColor)
                 Bubbles(spots: [(0.92, 0.0, 90, 0.10), (0.75, 1.1, 60, 0.08)])
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         .shadow(color: Color.accentColor.opacity(0.35), radius: 14, y: 8)
+    }
+
+    /// This week's days: filled when played, ringed for today.
+    private var week: some View {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: .now)
+        let first = cal.dateInterval(of: .weekOfYear, for: today)?.start ?? today
+        let played = Set(plays.map { cal.startOfDay(for: $0.date) })
+        let days = (0..<7).map { cal.date(byAdding: .day, value: $0, to: first) ?? today }
+        return HStack(spacing: 6) {
+            ForEach(days, id: \.self) { day in
+                let on = played.contains(day)
+                Text(cal.veryShortWeekdaySymbols[cal.component(.weekday, from: day) - 1])
+                    .font(Theme.text(.caption2, .bold))
+                    .foregroundStyle(on ? Color.accentColor.deep : .white)
+                    .frame(width: 26, height: 26)
+                    .background(on ? Color.white : Color.black.opacity(0.22), in: Circle())
+                    .overlay(Circle().strokeBorder(.white.opacity(day == today ? 0.9 : 0), lineWidth: 1.5))
+            }
+        }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(index.map { "Mokh index \(Int($0.rounded())), \(streak) day streak" } ?? "No index yet. Play a game to get one.")
+        .accessibilityLabel("Played on \(days.filter { played.contains($0) }.count) of 7 days this week")
     }
 }
 
 struct GameCard: View {
     let game: GameInfo
-    let index: Double?
     var level: Int? = nil
 
     var body: some View {
@@ -123,7 +198,7 @@ struct GameCard: View {
                     .shadow(color: .black.opacity(0.2), radius: 3, y: 2)
                     .padding(12)
                 Text(level.map { "LEVEL \($0)" } ?? "NEW")
-                    .font(.caption.weight(.heavy))
+                    .font(Theme.text(.caption, .heavy))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 8).padding(.vertical, 4)
                     .background(.black.opacity(0.18), in: Capsule())
@@ -138,10 +213,15 @@ struct GameCard: View {
                     .font(Theme.body(17).weight(.bold))
                     .foregroundStyle(.primary)
                 Text(game.tagline)
-                    .font(.caption)
+                    .font(Theme.text(.caption))
                     .foregroundStyle(.secondary)
                     .lineLimit(2, reservesSpace: true)
                     .multilineTextAlignment(.leading)
+                // Progress toward the top level.
+                ProgressView(value: Double(level ?? 0), total: Double(GameSession.maxLevel))
+                    .tint(game.area.color)
+                    .padding(.top, 4)
+                    .accessibilityHidden(true)
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)

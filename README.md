@@ -29,7 +29,9 @@ No account, no network, no ads. Everything stays on the device.
 - **27 games, six areas** - speed, memory, attention, flexibility, problem solving and math.
 - **Adaptive difficulty** - three right answers in a row raise the level, one miss lowers it (levels 1-20).
   Each game remembers your level between rounds.
-- **Stats** - an index per game, per area and overall, with charts of your history.
+- **Today's session** - three games picked from the areas you played least, played back to back.
+- **Stats** - an index per game, per area and overall, compared only against your own history: change over
+  7 days, 30 days or all time, a trend chart, an activity grid and plain-language insights.
 - **Touch first** - swipes, drags and taps rather than rows of buttons.
 - **How to play** - a short intro before each game's first round, and again from the pause menu.
 - **Fully offline** - SwiftUI and SwiftData, light and dark mode, iPhone portrait. Two small MIT-licensed
@@ -109,4 +111,5 @@ through [SECURITY.md](SECURITY.md).
 
 ## License
 
-[GPL-3.0](LICENSE). The Mokh name and app icon are not covered by that license.
+[GPL-3.0](LICENSE). The Mokh name and app icon are not covered by that license. The bundled Rubik font
+(`Mokh/Fonts`) is under the SIL Open Font License 1.1, included beside it.

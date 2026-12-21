@@ -4,6 +4,7 @@ import SwiftData
 @main
 struct MokhApp: App {
     init() {
+        Theme.installFont()
         // UI tests start from a first-launch state: every how-to shows again.
         if Launch.uiTest {
             let d = UserDefaults.standard
