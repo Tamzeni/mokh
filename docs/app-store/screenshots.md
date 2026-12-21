@@ -63,7 +63,3 @@ It clears the status bar override when it exits. With no `--store`, the script k
 Before uploading, look at each file: the game shots are taken a few seconds into a live round, so an
 unlucky frame (a transition or a wrong-answer flash) is possible; rerun with a different `WAIT`.
 
-**Known gap:** the Stats shot relies on a debug-only `-tab stats` launch argument that the app does not
-have yet (the tab bar has no selection binding). Until it is added to `RootView`, `stats.png` shows the
-Play tab; capture Stats by hand instead (tap Stats, then
-`xcrun simctl io "iPhone 18 Pro" screenshot stats-raw.png` and flatten it as the script does).

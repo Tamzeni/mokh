@@ -270,34 +270,23 @@ struct CrossroadsView: View {
         let w = l.width, h = l.height, cx = w / 2, cy = h / 2, lw = L.laneWidth
         let t = l.prevTime + (l.time - l.prevTime) * k
 
-        ctx.fill(Path(CGRect(x: 0, y: cy - lw, width: w, height: 2 * lw)), with: .color(Self.channel))
-        ctx.fill(Path(CGRect(x: cx - lw, y: 0, width: 2 * lw, height: h)), with: .color(Self.channel))
-        // Lit rims along the channel walls, stopping at the core.
-        var rims = Path()
-        for yy in [cy - lw, cy + lw] {
-            for (x0, x1) in [(0.0, cx - lw), (cx + lw, w)] {
-                rims.move(to: CGPoint(x: x0, y: yy))
-                rims.addLine(to: CGPoint(x: x1, y: yy))
-            }
+        // Each channel is a thin lit wire running across the board, not a wide lane.
+        for a in visible(l) {
+            let glow = l.laneRect(a, from: -20, to: l.laneLength(a) + 20, across: 16)
+            let wire = l.laneRect(a, from: -20, to: l.laneLength(a) + 20, across: 4)
+            ctx.fill(Path(roundedRect: glow, cornerRadius: 8), with: .color(Self.rim.opacity(0.12)))
+            ctx.fill(Path(roundedRect: wire, cornerRadius: 2), with: .color(Self.rim.opacity(0.7)))
         }
-        for xx in [cx - lw, cx + lw] {
-            for (y0, y1) in [(0.0, cy - lw), (cy + lw, h)] {
-                rims.move(to: CGPoint(x: xx, y: y0))
-                rims.addLine(to: CGPoint(x: xx, y: y1))
-            }
+        // The shared core: a glowing ring where the wires cross.
+        let breathe: Double = Theme.reduceMotion ? 0 : sin(t * 2) * 2
+        for (inset, alpha) in [(-6.0 - breathe, 0.10), (2.0, 0.18), (10.0, 0.30)] {
+            let r = lw - inset
+            let ring = Path(ellipseIn: CGRect(x: cx - r, y: cy - r, width: 2 * r, height: 2 * r))
+            ctx.fill(ring, with: .color(Self.rim.opacity(alpha)))
         }
-        ctx.stroke(rims, with: .color(Self.rim.opacity(0.6)), lineWidth: 1.5)
-        var guides = Path()
-        for (a, b) in [((0.0, cy), (cx - lw, cy)), ((cx + lw, cy), (w, cy)),
-                       ((cx, 0.0), (cx, cy - lw)), ((cx, cy + lw), (cx, h))] {
-            guides.move(to: CGPoint(x: a.0, y: a.1))
-            guides.addLine(to: CGPoint(x: b.0, y: b.1))
-        }
-        ctx.stroke(guides, with: .color(.white.opacity(0.25)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [2, 6]))
-        // The shared core where the channels cross.
-        let core = Path(roundedRect: CGRect(x: cx - lw + 3, y: cy - lw + 3, width: 2 * lw - 6, height: 2 * lw - 6), cornerRadius: 10)
-        ctx.fill(core, with: .color(.white.opacity(0.06)))
-        ctx.stroke(core, with: .color(Self.rim.opacity(0.8)), style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
+        let rr = lw - 2
+        ctx.stroke(Path(ellipseIn: CGRect(x: cx - rr, y: cy - rr, width: 2 * rr, height: 2 * rr)),
+                   with: .color(Self.rim.opacity(0.9)), lineWidth: 2)
 
         // Gates: a solid red bar when closed, a thin line when open.
         for a in visible(l) {
@@ -322,19 +311,18 @@ struct CrossroadsView: View {
             let s = c.prevS + (c.s - c.prevS) * k
             let tint: Color = c.isPriority ? .white : Theme.palette[c.color + 1]
             let rect = l.carRect(c.approach, at: s)
-            let body = Path(roundedRect: rect, cornerRadius: L.carWidth / 2)
-            let shade = Gradient(colors: [tint.lit, tint.deep])
-            ctx.fill(body, with: .linearGradient(shade, startPoint: CGPoint(x: rect.minX, y: rect.minY),
-                                                 endPoint: CGPoint(x: rect.maxX, y: rect.maxY)))
-            ctx.stroke(body, with: .color(.white.opacity(0.5)), lineWidth: 1)
-            // A bright spark at the leading end shows which way the pulse is heading.
-            let head = l.laneRect(c.approach, from: s - 10, to: s - 4, across: 6)
-            ctx.fill(Path(ellipseIn: head), with: .color(.white.opacity(0.85)))
+            // A round orb with a soft halo and a bright centre.
+            let r: Double = L.carWidth / 2 + 2
+            let mx = rect.midX, my = rect.midY
+            let halo = CGRect(x: mx - r * 1.9, y: my - r * 1.9, width: r * 3.8, height: r * 3.8)
+            let orb = CGRect(x: mx - r, y: my - r, width: 2 * r, height: 2 * r)
+            ctx.fill(Path(ellipseIn: halo), with: .color(tint.opacity(0.22)))
+            ctx.fill(Path(ellipseIn: orb), with: .radialGradient(Gradient(colors: [.white, tint.lit, tint.deep]),
+                                                                  center: CGPoint(x: mx, y: my), startRadius: 0, endRadius: r))
             if c.isPriority {
-                let mid = l.laneRect(c.approach, from: s - 17, to: s - 13, across: 4)
-                let r = blink ? 4.5 : 3.0
-                let dot = CGRect(x: mid.midX - r, y: mid.midY - r, width: 2 * r, height: 2 * r)
-                ctx.fill(Path(ellipseIn: dot), with: .color(Theme.bad))
+                let pr: Double = blink ? r + 6 : r + 3
+                let beacon = CGRect(x: mx - pr, y: my - pr, width: 2 * pr, height: 2 * pr)
+                ctx.stroke(Path(ellipseIn: beacon), with: .color(Theme.bad), lineWidth: 3)
             }
         }
 

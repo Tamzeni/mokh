@@ -330,9 +330,16 @@ struct PourOverView: View {
         let tip = CGPoint(x: node.midX, y: node.maxY)
         if charging {
             let w: CGFloat = s.stage == 0 ? 3 : 4
-            let reach: CGFloat = max(0, y(total) - tip.y)
-            ctx.fill(Capsule().path(in: CGRect(x: tip.x - w * 2, y: tip.y, width: w * 4, height: reach)), with: .color(energy.opacity(0.25)))
-            ctx.fill(Path(CGRect(x: tip.x - w / 2, y: tip.y, width: w, height: reach)), with: .color(energy.lit))
+            // A jagged arc jumps from the emitter to the cell's terminal; it never runs down inside the cell.
+            let flip: CGFloat = calm ? 1 : (Int(t * 14) % 2 == 0 ? 1 : -1)
+            let span: CGFloat = cell.minY - 6 - tip.y
+            var arc = Path()
+            arc.move(to: tip)
+            arc.addLine(to: CGPoint(x: tip.x + 5 * flip, y: tip.y + span * 0.35))
+            arc.addLine(to: CGPoint(x: tip.x - 4 * flip, y: tip.y + span * 0.65))
+            arc.addLine(to: CGPoint(x: tip.x, y: tip.y + span))
+            ctx.stroke(arc, with: .color(energy.opacity(0.3)), style: StrokeStyle(lineWidth: w * 3, lineCap: .round, lineJoin: .round))
+            ctx.stroke(arc, with: .color(energy.lit), style: StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: .round))
         } else if s.result == nil, t >= s.stageStart - 0.3 {
             ctx.fill(Path(ellipseIn: CGRect(x: tip.x - 3, y: tip.y + 1, width: 6, height: 6)), with: .color(energy))
         }
@@ -354,17 +361,8 @@ struct PourOverView: View {
         layer.fill(tube, with: .color(Color.primary.opacity(0.07)))
         var inner = layer
         inner.clip(to: tube)
-        // Gauge ticks at every fifth of the cell.
-        var ticks = Path()
-        for k in 1...4 {
-            let yy = y(Double(k) / 5)
-            ticks.move(to: CGPoint(x: cell.minX + 4, y: yy))
-            ticks.addLine(to: CGPoint(x: cell.minX + 10, y: yy))
-        }
-        inner.stroke(ticks, with: .color(Color.primary.opacity(0.2)), lineWidth: 1.5)
-
         let firstLine: Double = s.stage == 0 ? total : s.base
-        let amp: CGFloat = charging && !calm ? 1.4 : 0
+        let amp: CGFloat = 0
         if total > 0.002 {
             let surf = y(total)
             let full = liquidPath(cell, top: surf, amp: amp, t: t)
@@ -381,6 +379,14 @@ struct PourOverView: View {
                        with: .radialGradient(halo, center: CGPoint(x: cell.midX, y: surf), startRadius: 0, endRadius: cell.width * 0.6))
             inner.stroke(surfacePath(cell, top: surf, amp: amp, t: t), with: .color(Color.white.opacity(0.85)), lineWidth: 2)
         }
+        // Dark gaps split the charge into stacked segments, like a power meter.
+        var gaps = Path()
+        for k in 1...9 {
+            let yy = y(Double(k) / 10)
+            gaps.move(to: CGPoint(x: cell.minX, y: yy))
+            gaps.addLine(to: CGPoint(x: cell.maxX, y: yy))
+        }
+        inner.stroke(gaps, with: .color(Theme.card), lineWidth: 3)
 
         if s.result == nil {
             for k in s.stage..<s.order.stages.count {
@@ -456,16 +462,12 @@ struct PourOverView: View {
         ctx.stroke(Path(ellipseIn: r.insetBy(dx: r.width * 0.28, dy: r.height * 0.28)), with: .color(Color.white.opacity(0.7)), lineWidth: 1.5)
     }
 
-    /// Straight-walled cell with a rounded floor, open at the top where the charge comes in.
+    /// A sealed power cell: a closed rounded body with a small terminal cap on top.
     private static func tubePath(_ r: CGRect) -> Path {
-        let c: CGFloat = min(r.width * 0.3, 18)
-        var p = Path()
-        p.move(to: CGPoint(x: r.minX, y: r.minY))
-        p.addLine(to: CGPoint(x: r.minX, y: r.maxY - c))
-        p.addQuadCurve(to: CGPoint(x: r.minX + c, y: r.maxY), control: CGPoint(x: r.minX, y: r.maxY))
-        p.addLine(to: CGPoint(x: r.maxX - c, y: r.maxY))
-        p.addQuadCurve(to: CGPoint(x: r.maxX, y: r.maxY - c), control: CGPoint(x: r.maxX, y: r.maxY))
-        p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+        let c: CGFloat = min(r.width * 0.22, 14)
+        var p = RoundedRectangle(cornerRadius: c).path(in: r)
+        let capW: CGFloat = r.width * 0.34
+        p.addPath(RoundedRectangle(cornerRadius: 3).path(in: CGRect(x: r.midX - capW / 2, y: r.minY - 7, width: capW, height: 7)))
         return p
     }
 
