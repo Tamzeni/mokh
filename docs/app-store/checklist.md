@@ -112,8 +112,7 @@ Fixed values (owner decisions): seller and copyright holder Revaluar Technology 
     **owner** - confirm both pages are live and the support page shows `monder@tamzeni.com`.
 20. **ready** - Version 1.2.0; What's New is not shown for a first App Store version (listing.md notes it).
 21. **ready** - Copyright `2026 Revaluar Technology LTD`.
-22. **asset** - Build: archive and upload 1.2.0 with `testflight.sh`. **owner** - `MARKETING_VERSION` in
-    `Mokh.xcodeproj/project.pbxproj` is currently `1.1.0`: it must read `1.2.0` before archiving. Apps must be
+22. **asset** - Build: archive and upload 1.2.0 with `testflight.sh`. `MARKETING_VERSION` is `1.2.0`. Apps must be
     built with Xcode 26 or later
     ([source](https://developer.apple.com/news/upcoming-requirements/)).
 23. **ready** - Export compliance: verified that `INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO` is set in
@@ -123,8 +122,6 @@ Fixed values (owner decisions): seller and copyright holder Revaluar Technology 
     It is accurate: the app makes no network requests and implements no encryption, so no documents are
     needed, France included.
 24. **ready** - App Review information > Notes (listing.md). Sign-in required: **No**.
-    **owner** - the About entry point line in the notes is a placeholder until the About screen is wired into
-    the UI; fill it in (or delete the line) once the build is final.
 25. **owner** - App Review contact: **first name, last name, phone number in international format (+country
     code)** and email (`monder@tamzeni.com` unless told otherwise). Required
     ([source](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information)).
@@ -161,8 +158,3 @@ Steps from [Invite external testers](https://developer.apple.com/help/app-store-
 
 ## Conflicts found in the repo (owner)
 
-- **Stats screenshot**: `shots.sh --store` passes `-tab stats`, which `RootView` does not read yet, so
-  `stats.png` comes out as the Play tab until that debug option exists (see screenshots.md).
-- **Version**: `MARKETING_VERSION` is `1.1.0` in every target; the listing is written for `1.2.0` (item 22).
-- **About screen**: `Mokh/UI/AboutView.swift` exists but nothing opens it yet, so the review notes carry a
-  placeholder (item 24).
