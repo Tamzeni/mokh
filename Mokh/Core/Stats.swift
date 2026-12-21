@@ -82,10 +82,16 @@ enum Stats {
     /// Overall index as it stood at the end of each day that had a play.
     static func history(in plays: [Play], games: [GameInfo] = Catalog.all,
                         calendar: Calendar = .current) -> [(day: Date, index: Double)] {
+        timeline(in: plays, games: games, calendar: calendar).map { ($0.day, $0.index) }
+    }
+
+    /// Overall and per-area index as they stood at the end of each day that had a play.
+    static func timeline(in plays: [Play], games: [GameInfo] = Catalog.all,
+                         calendar: Calendar = .current) -> [(day: Date, index: Double, areas: [Area: Double])] {
         let sorted = plays.sorted { $0.date < $1.date }
         // Per-game buckets grown day by day, so the cost stays linear in the number of plays.
         var byGame: [String: [Play]] = [:]
-        var out: [(Date, Double)] = []
+        var out: [(Date, Double, [Area: Double])] = []
         var i = 0
         while i < sorted.count {
             let day = calendar.startOfDay(for: sorted[i].date)
@@ -93,14 +99,51 @@ enum Stats {
                 byGame[sorted[i].gameID, default: []].append(sorted[i])
                 i += 1
             }
-            let areas = Area.allCases.compactMap { area in
-                mean(games.filter { $0.area == area }.compactMap { g in
+            var areas: [Area: Double] = [:]
+            for area in Area.allCases {
+                let xs: [Double] = games.filter { $0.area == area }.compactMap { g in
                     byGame[g.id].flatMap { gameIndex(Array($0.suffix(10)), refScore: g.refScore) }
-                })
+                }
+                if let m = mean(xs) { areas[area] = m }
             }
-            if let v = mean(areas) { out.append((day, v)) }
+            if let v = mean(Area.allCases.compactMap { areas[$0] }) { out.append((day, v, areas)) }
         }
         return out
+    }
+
+    /// Longest run of consecutive days with at least one play.
+    static func longestStreak(in plays: [Play], calendar: Calendar = .current) -> Int {
+        let days = Set(plays.map { calendar.startOfDay(for: $0.date) }).sorted()
+        var best = 0
+        var run = 0
+        var previous: Date?
+        for day in days {
+            if let p = previous, calendar.date(byAdding: .day, value: 1, to: p) == day { run += 1 } else { run = 1 }
+            best = max(best, run)
+            previous = day
+        }
+        return best
+    }
+
+    /// Today's session: one game from each of the areas played least in the last 7 days,
+    /// taking the game in that area that was played longest ago (never-played first).
+    static func sessionPicks(in plays: [Play], today: Date = .now, games: [GameInfo] = Catalog.all, count: Int = 3) -> [GameInfo] {
+        let weekAgo = today.addingTimeInterval(-7 * 86_400)
+        let areaOf = Dictionary(uniqueKeysWithValues: games.map { ($0.id, $0.area) })
+        var recent: [Area: Int] = [:]
+        var last: [String: Date] = [:]
+        for p in plays {
+            if p.date > weekAgo, let area = areaOf[p.gameID] { recent[area, default: 0] += 1 }
+            last[p.gameID] = max(last[p.gameID] ?? .distantPast, p.date)
+        }
+        let areas = Area.allCases.enumerated()
+            .sorted { (recent[$0.element] ?? 0, $0.offset) < (recent[$1.element] ?? 0, $1.offset) }
+            .map(\.element)
+        return areas.prefix(count).compactMap { area in
+            games.enumerated().filter { $0.element.area == area }
+                .min { (last[$0.element.id] ?? .distantPast, $0.offset) < (last[$1.element.id] ?? .distantPast, $1.offset) }?
+                .element
+        }
     }
 
     /// Consecutive days with at least one play, counting back from today (or yesterday).

@@ -161,3 +161,29 @@ struct TwinCheckTests {
     #expect(snap.games.first { $0.game.id == GameInfo.tapRush.id }?.level == nil)
     #expect(snap.levelsClimbed == snap.games.compactMap(\.level).reduce(0) { $0 + $1 - 1 })
 }
+
+@Test func sessionPicksFavourNeglectedAreasAndStaleGames() {
+    let now = Date(timeIntervalSinceReferenceDate: 800_000_000)
+    // Nothing played: the first game of the first three areas.
+    let fresh = Stats.sessionPicks(in: [], today: now)
+    #expect(fresh.map(\.area) == Array(Area.allCases.prefix(3)))
+    // Speed played this week drops out; the played game in Memory is no longer first choice there.
+    let speed = Catalog.games(in: .speed)[0]
+    let memory = Catalog.games(in: .memory)[0]
+    let plays = [
+        Play(gameID: speed.id, date: now.addingTimeInterval(-3_600), score: 100),
+        Play(gameID: memory.id, date: now.addingTimeInterval(-30 * 86_400), score: 100),
+    ]
+    let picks = Stats.sessionPicks(in: plays, today: now)
+    #expect(picks.count == 3)
+    #expect(!picks.contains { $0.area == .speed })
+    #expect(picks.first { $0.area == .memory }?.id != memory.id)
+}
+
+@Test func longestStreakCountsConsecutiveDays() {
+    let day = Date(timeIntervalSinceReferenceDate: 800_000_000)
+    let offsets = [0, 1, 2, 5, 6]
+    let plays = offsets.map { Play(gameID: "x", date: day.addingTimeInterval(Double($0) * 86_400), score: 1) }
+    #expect(Stats.longestStreak(in: plays) == 3)
+    #expect(Stats.longestStreak(in: []) == 0)
+}

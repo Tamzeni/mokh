@@ -144,7 +144,7 @@ struct TargetTotalView: View {
     private func readout(_ title: String, _ value: Int, lit: Bool, id: String) -> some View {
         let accent = Area.math.color
         return VStack(spacing: 2) {
-            Text(title).font(.caption.weight(.bold)).foregroundStyle(lit ? AnyShapeStyle(.white.opacity(0.85)) : AnyShapeStyle(.secondary))
+            Text(title).font(Theme.text(.caption, .bold)).foregroundStyle(lit ? AnyShapeStyle(.white.opacity(0.85)) : AnyShapeStyle(.secondary))
             Text(ArithOp.text(value))
                 .font(Theme.number(44))
                 .foregroundStyle(lit ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))

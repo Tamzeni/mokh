@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreText
 
 /// Shared look. Games use these instead of inventing their own styles.
 enum Theme {
@@ -24,9 +25,48 @@ enum Theme {
                          "star.fill", "hexagon.fill", "heart.fill", "pentagon.fill",
                          "seal.fill", "capsule.fill", "cross.fill", "moon.fill"]
 
-    static func title(_ size: CGFloat = 28) -> Font { .system(size: size, weight: .bold, design: .rounded) }
-    static func body(_ size: CGFloat = 17) -> Font { .system(size: size, weight: .medium, design: .rounded) }
-    static func number(_ size: CGFloat = 34) -> Font { .system(size: size, weight: .heavy, design: .rounded).monospacedDigit() }
+    /// The app typeface (Rubik, SIL OFL 1.1, bundled in Mokh/Fonts). If it fails to load, text falls back to the system font.
+    static let fontName = "Rubik"
+
+    /// Registers the bundled font and applies it to the UIKit-drawn bars and segmented controls.
+    static func installFont() {
+        guard let url = Bundle.main.url(forResource: fontName, withExtension: "ttf") else { return }
+        CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        UINavigationBar.appearance().titleTextAttributes = [.font: uiFont(17, weight: 600)]
+        UITabBarItem.appearance().setTitleTextAttributes([.font: uiFont(10, weight: 500)], for: .normal)
+        UISegmentedControl.appearance().setTitleTextAttributes([.font: uiFont(13, weight: 600)], for: .normal)
+    }
+
+    /// Rubik at an exact weight (its variable `wght` axis), for UIKit appearance settings.
+    static func uiFont(_ size: CGFloat, weight: CGFloat) -> UIFont {
+        guard !UIFont.fontNames(forFamilyName: fontName).isEmpty else { return .systemFont(ofSize: size) }
+        let wght = 2_003_265_652 // 'wght'
+        let d = UIFontDescriptor(fontAttributes: [.family: fontName,
+            UIFontDescriptor.AttributeName(rawValue: kCTFontVariationAttribute as String): [wght: weight]])
+        return UIFont(descriptor: d, size: size)
+    }
+
+    // Fixed sizes: games lay out their boards around these.
+    static func title(_ size: CGFloat = 28) -> Font { .custom(fontName, fixedSize: size).weight(.bold) }
+    static func body(_ size: CGFloat = 17) -> Font { .custom(fontName, fixedSize: size).weight(.medium) }
+    static func number(_ size: CGFloat = 34) -> Font { .custom(fontName, fixedSize: size).weight(.heavy).monospacedDigit() }
+
+    /// Text that scales with the user's Dynamic Type setting. Used outside the game boards.
+    static func text(_ style: Font.TextStyle, _ weight: Font.Weight = .regular) -> Font {
+        let size: CGFloat = switch style {
+        case .largeTitle: 34
+        case .title: 28
+        case .title2: 22
+        case .title3: 20
+        case .headline, .body: 17
+        case .callout: 16
+        case .subheadline: 15
+        case .footnote: 13
+        case .caption: 12
+        default: 11
+        }
+        return .custom(fontName, size: size, relativeTo: style).weight(weight)
+    }
 }
 
 extension Color {
