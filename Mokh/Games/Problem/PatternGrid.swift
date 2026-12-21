@@ -171,7 +171,7 @@ struct PatternGridView: View {
                             .buttonStyle(PatternGridTile(glow: reveal == i))
                             .opacity(reveal == nil || reveal == i ? 1 : 0.35)
                             .scaleEffect(reveal == i ? 1.05 : 1)
-                            .animation(.snappy(duration: 0.15), value: reveal)
+                            .animation(Theme.motion(.snappy(duration: 0.15)), value: reveal)
                             .accessibilityLabel("Option \(i + 1)")
                             .accessibilityIdentifier("option.\(i)")
                         }
@@ -188,7 +188,7 @@ struct PatternGridView: View {
 
     private func deal() {
         let p = PatternGridLogic.puzzle(level: session.level, using: &rng)
-        withAnimation(.snappy(duration: 0.18)) {
+        withAnimation(Theme.motion(.snappy(duration: 0.18))) {
             puzzle = p
             reveal = nil
             puzzleID += 1
@@ -264,8 +264,10 @@ private struct PatternGridTile: ButtonStyle {
 private struct PatternGridShake: ViewModifier {
     let trigger: Int
     func body(content: Content) -> some View {
-        content.keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { view, x in
-            view.offset(x: x)
+        // Under Reduce Motion a miss still flashes and buzzes; it just does not shake.
+        let still = Theme.reduceMotion
+        return content.keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { view, x in
+            view.offset(x: still ? 0 : x)
         } keyframes: { _ in
             KeyframeTrack {
                 LinearKeyframe(-7, duration: 0.04)

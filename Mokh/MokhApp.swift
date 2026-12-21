@@ -33,7 +33,10 @@ enum Launch {
     static let startLevel: Int? = UserDefaults.standard.object(forKey: "level") as? Int ?? Int(UserDefaults.standard.string(forKey: "level") ?? "")
     /// `-demoData` fills an in-memory store with a month of made-up rounds (used for screenshots).
     static let demoData = ProcessInfo.processInfo.arguments.contains("-demoData")
+    /// `-statsTab` opens on the Stats tab (used for screenshots).
+    static let statsTab = ProcessInfo.processInfo.arguments.contains("-statsTab")
 #else
+    static let statsTab = false
     static let demoData = false
     static let uiTest = false
     static let openGame: String? = nil
@@ -44,12 +47,15 @@ enum Launch {
 
 struct RootView: View {
     @Environment(\.modelContext) private var context
+    @State private var tab = Launch.statsTab ? 1 : 0
 
     var body: some View {
-        TabView {
-            Tab("Play", systemImage: "brain.head.profile") { HomeView() }
-            Tab("Stats", systemImage: "chart.line.uptrend.xyaxis") { StatsView() }
+        TabView(selection: $tab) {
+            Tab("Play", systemImage: "brain.head.profile", value: 0) { HomeView() }
+            Tab("Stats", systemImage: "chart.line.uptrend.xyaxis", value: 1) { StatsView() }
         }
+        // Scalable text stops growing at AX2: past it the fixed-size cards and rows stop fitting.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
 #if DEBUG
         .task { if Launch.demoData { seedDemoData() } }
 #endif

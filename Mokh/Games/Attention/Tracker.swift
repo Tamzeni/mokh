@@ -257,7 +257,7 @@ struct TrackerView: View {
             guard await session.sleep(0.05) else { return }
         }
         let t = TrackerLogic.make(level: session.level, size: field, using: &rng)
-        withAnimation(.snappy(duration: 0.15)) {
+        withAnimation(Theme.motion(.snappy(duration: 0.15))) {
             trial = t
             picks = []
             phase = .show

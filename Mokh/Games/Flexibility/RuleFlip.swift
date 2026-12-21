@@ -169,7 +169,7 @@ struct RuleFlipView: View {
         let t = logic.next(level: session.level, using: &rng)
         start = session.elapsed
         deadline = RuleFlipLogic.deadline(level: session.level)
-        withAnimation(.snappy(duration: 0.16)) {
+        withAnimation(Theme.motion(.snappy(duration: 0.16))) {
             trial = t
             trialID += 1
         }

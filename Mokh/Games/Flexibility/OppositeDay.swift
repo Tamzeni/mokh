@@ -178,7 +178,7 @@ struct OppositeDayView: View {
         let t = OppositeDayLogic.trial(level: session.level, using: &rng)
         start = session.elapsed
         deadline = OppositeDayLogic.deadline(level: session.level)
-        withAnimation(.snappy(duration: 0.15)) {
+        withAnimation(Theme.motion(.snappy(duration: 0.15))) {
             trial = t
             trialID += 1
         }

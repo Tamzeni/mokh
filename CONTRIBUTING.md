@@ -18,4 +18,4 @@ Thanks for taking an interest. Bug reports, fixes and new game ideas are welcome
 
 Security problems: see [SECURITY.md](SECURITY.md), not the issue tracker.
 
-By contributing you agree that your contribution is licensed under GPL-3.0, see [LICENSE](LICENSE).
+By contributing you agree that your contribution is licensed under the MIT License, see [LICENSE](LICENSE).

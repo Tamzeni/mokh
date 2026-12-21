@@ -1,24 +1,24 @@
 import SwiftUI
 
-// Crossroads - speed. Divided attention and timing: switch the signals at a junction so cars
-// from crossing roads never meet in the middle.
+// Signal Boss (id crossroads) - speed. Divided attention and timing: gate the channels that feed a
+// shared core so glowing pulses from crossing channels never meet inside it.
 
 extension GameInfo {
     static let crossroads = GameInfo(
         id: "crossroads",
         name: "Signal Boss",
         area: .speed,
-        tagline: "Run the junction. No crashes, no jams.",
-        symbol: "road.lanes",
+        tagline: "Gate the pulses. No clashes, no backups.",
+        symbol: "circle.grid.cross.fill",
         howTo: [
-            HowToStep(symbol: "road.lanes", title: "Cars meet in the middle",
-                      text: "Cars head for a junction, from two roads at first and later from all four sides. Every car that gets across scores."),
-            HowToStep(symbol: "hand.raised.fill", title: "Tap a road to hold it",
-                      text: "Tap anywhere on a road to switch its signal between Go and Hold. Held cars wait at the line and pull away when you tap again."),
-            HowToStep(symbol: "exclamationmark.triangle.fill", title: "No crashes, no jams",
-                      text: "Cars from crossing roads must never meet in the middle. Do not let a queue reach the edge, and never keep a car with a flashing beacon waiting."),
+            HowToStep(symbol: "circle.grid.cross.fill", title: "Pulses race to the core",
+                      text: "Glowing pulses run down channels into a shared core, from two sides at first and later from all four. Every pulse that gets through scores."),
+            HowToStep(symbol: "lock.fill", title: "Tap a channel to gate it",
+                      text: "Tap anywhere on a channel to close or open its gate. Gated pulses wait at the line and run on when you tap again."),
+            HowToStep(symbol: "exclamationmark.triangle.fill", title: "No clashes, no backups",
+                      text: "Pulses from crossing channels must never meet in the core. Do not let a queue reach the edge, and never keep a pulse with a flashing beacon waiting."),
         ],
-        // ~27 cars at one per spawn interval (2.4 s, 0.07 s shorter per level): 3 per level L1-L9 = 30 x 45 = 1350 flawless (simulated flawless play averages 1260), less a slip = 1200
+        // ~27 pulses at one per spawn interval (2.4 s, 0.07 s shorter per level): 3 per level L1-L9 = 30 x 45 = 1350 flawless (simulated flawless play averages 1260), less a slip = 1200
         refScore: 1200,
         makeView: { AnyView(CrossroadsView(session: $0)) }
     )
@@ -231,7 +231,9 @@ struct CrossroadsView: View {
 
     private static let names = ["from the left", "from the top", "from the right", "from the bottom"]
     private static let arrows = ["arrow.right", "arrow.down", "arrow.left", "arrow.up"]
-    private static let asphalt = Color(.systemGray)
+    /// Channel floor: the same deep ink in light and dark mode, so the pulses glow against it.
+    private static let channel = Color(red: 0.13, green: 0.14, blue: 0.24)
+    private static let rim = Area.speed.color
 
     var body: some View {
         ZStack {
@@ -256,7 +258,7 @@ struct CrossroadsView: View {
         return (0..<4).filter { a in a < n || l.cars.contains { $0.approach == a } }
     }
 
-    /// Fraction of the last step to show. Drawing lags the model by at most one tick, so a car
+    /// Fraction of the last step to show. Drawing lags the model by at most one tick, so a pulse
     /// never overshoots a stop line and the picture never runs backwards.
     private func blend(at date: Date, _ l: CrossroadsLogic) -> Double {
         guard session.isRunning, l.time > l.prevTime else { return 1 }
@@ -268,35 +270,68 @@ struct CrossroadsView: View {
         let w = l.width, h = l.height, cx = w / 2, cy = h / 2, lw = L.laneWidth
         let t = l.prevTime + (l.time - l.prevTime) * k
 
-        ctx.fill(Path(CGRect(x: 0, y: cy - lw, width: w, height: 2 * lw)), with: .color(Self.asphalt))
-        ctx.fill(Path(CGRect(x: cx - lw, y: 0, width: 2 * lw, height: h)), with: .color(Self.asphalt))
-        var dashes = Path()
+        ctx.fill(Path(CGRect(x: 0, y: cy - lw, width: w, height: 2 * lw)), with: .color(Self.channel))
+        ctx.fill(Path(CGRect(x: cx - lw, y: 0, width: 2 * lw, height: h)), with: .color(Self.channel))
+        // Lit rims along the channel walls, stopping at the core.
+        var rims = Path()
+        for yy in [cy - lw, cy + lw] {
+            for (x0, x1) in [(0.0, cx - lw), (cx + lw, w)] {
+                rims.move(to: CGPoint(x: x0, y: yy))
+                rims.addLine(to: CGPoint(x: x1, y: yy))
+            }
+        }
+        for xx in [cx - lw, cx + lw] {
+            for (y0, y1) in [(0.0, cy - lw), (cy + lw, h)] {
+                rims.move(to: CGPoint(x: xx, y: y0))
+                rims.addLine(to: CGPoint(x: xx, y: y1))
+            }
+        }
+        ctx.stroke(rims, with: .color(Self.rim.opacity(0.6)), lineWidth: 1.5)
+        var guides = Path()
         for (a, b) in [((0.0, cy), (cx - lw, cy)), ((cx + lw, cy), (w, cy)),
                        ((cx, 0.0), (cx, cy - lw)), ((cx, cy + lw), (cx, h))] {
-            dashes.move(to: CGPoint(x: a.0, y: a.1))
-            dashes.addLine(to: CGPoint(x: b.0, y: b.1))
+            guides.move(to: CGPoint(x: a.0, y: a.1))
+            guides.addLine(to: CGPoint(x: b.0, y: b.1))
         }
-        ctx.stroke(dashes, with: .color(.white.opacity(0.85)), style: StrokeStyle(lineWidth: 2, dash: [10, 8]))
+        ctx.stroke(guides, with: .color(.white.opacity(0.25)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [2, 6]))
+        // The shared core where the channels cross.
+        let core = Path(roundedRect: CGRect(x: cx - lw + 3, y: cy - lw + 3, width: 2 * lw - 6, height: 2 * lw - 6), cornerRadius: 10)
+        ctx.fill(core, with: .color(.white.opacity(0.06)))
+        ctx.stroke(core, with: .color(Self.rim.opacity(0.8)), style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
 
+        // Gates: a solid red bar when closed, a thin line when open.
         for a in visible(l) {
             let stop = l.stopLine(a)
             if l.held[a] {
                 ctx.fill(Path(roundedRect: l.laneRect(a, from: stop + 1, to: stop + 7), cornerRadius: 2), with: .color(Theme.bad))
             } else {
-                ctx.fill(Path(l.laneRect(a, from: stop + 1, to: stop + 3)), with: .color(.white.opacity(0.9)))
+                ctx.fill(Path(l.laneRect(a, from: stop + 1, to: stop + 3)), with: .color(.white.opacity(0.5)))
             }
+        }
+
+        // Moving pulses leave a faint trail; queued ones do not.
+        for c in l.cars where !c.stopped {
+            let s = c.prevS + (c.s - c.prevS) * k
+            let tint: Color = c.isPriority ? .white : Theme.palette[c.color + 1]
+            let trail = l.laneRect(c.approach, from: s - L.carLength - 12, to: s - L.carLength + 4, across: L.carWidth - 8)
+            ctx.fill(Path(roundedRect: trail, cornerRadius: 4), with: .color(tint.opacity(0.25)))
         }
 
         let blink = Int(t * 5) % 2 == 0
         for c in l.cars {
             let s = c.prevS + (c.s - c.prevS) * k
-            let body = Path(roundedRect: l.carRect(c.approach, at: s), cornerRadius: 4)
-            ctx.fill(body, with: .color(c.isPriority ? .white : Theme.palette[c.color + 1]))
-            ctx.stroke(body, with: .color(.black.opacity(0.3)), lineWidth: 1)
-            let screen = l.laneRect(c.approach, from: s - 9, to: s - 5, across: L.carWidth - 5)
-            ctx.fill(Path(roundedRect: screen, cornerRadius: 1), with: .color(.black.opacity(0.35)))
+            let tint: Color = c.isPriority ? .white : Theme.palette[c.color + 1]
+            let rect = l.carRect(c.approach, at: s)
+            let body = Path(roundedRect: rect, cornerRadius: L.carWidth / 2)
+            let shade = Gradient(colors: [tint.lit, tint.deep])
+            ctx.fill(body, with: .linearGradient(shade, startPoint: CGPoint(x: rect.minX, y: rect.minY),
+                                                 endPoint: CGPoint(x: rect.maxX, y: rect.maxY)))
+            ctx.stroke(body, with: .color(.white.opacity(0.5)), lineWidth: 1)
+            // A bright spark at the leading end shows which way the pulse is heading.
+            let head = l.laneRect(c.approach, from: s - 10, to: s - 4, across: 6)
+            ctx.fill(Path(ellipseIn: head), with: .color(.white.opacity(0.85)))
             if c.isPriority {
-                let mid = l.laneRect(c.approach, from: s - 15, to: s - 11, across: 4)
+                let mid = l.laneRect(c.approach, from: s - 17, to: s - 13, across: 4)
                 let r = blink ? 4.5 : 3.0
                 let dot = CGRect(x: mid.midX - r, y: mid.midY - r, width: 2 * r, height: 2 * r)
                 ctx.fill(Path(ellipseIn: dot), with: .color(Theme.bad))
@@ -345,7 +380,8 @@ struct CrossroadsView: View {
                         .onEnded { _ in touching.remove(a) }
                 )
                 .accessibilityElement()
-                .accessibilityLabel("Road \(Self.names[a]), \(held ? "hold" : "go")")
+                .accessibilityLabel("Channel \(Self.names[a]), gate \(held ? "closed" : "open")")
+                .accessibilityHint("Opens or closes the gate")
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("road.\(a)")
                 .accessibilityAction { toggle(a) }
@@ -356,9 +392,9 @@ struct CrossroadsView: View {
         }
     }
 
-    /// Go is a green circle with the travel arrow; Hold is a red square with a raised hand.
+    /// Open is a green circle with the travel arrow; closed is a red square with a lock.
     private func signal(held: Bool, arrow: String) -> some View {
-        Image(systemName: held ? "hand.raised.fill" : arrow)
+        Image(systemName: held ? "lock.fill" : arrow)
             .font(.system(size: 15, weight: .heavy))
             .foregroundStyle(.white)
             .frame(width: 32, height: 32)

@@ -195,7 +195,7 @@ struct ShapeShiftView: View {
                     sort(target)
                 } else {
                     hover = nil
-                    withAnimation(.spring(duration: 0.3, bounce: 0.35)) { drag = .zero }
+                    withAnimation(Theme.motion(.spring(duration: 0.3, bounce: 0.35))) { drag = .zero }
                 }
             }
     }
@@ -207,7 +207,7 @@ struct ShapeShiftView: View {
     @ViewBuilder private var feedback: some View {
         if let last {
             let c = last.isRight ? Theme.good : Theme.bad
-            let a: CGFloat = last.isRight ? 0 : 7
+            let a: CGFloat = last.isRight || Theme.reduceMotion ? 0 : 7
             Label(last.isRight ? "Right" : "Wrong", systemImage: last.isRight ? "checkmark.circle.fill" : "xmark.circle.fill")
                 .font(Theme.title(20))
                 .foregroundStyle(c)
@@ -237,7 +237,7 @@ struct ShapeShiftView: View {
         if r.scored { if r.isRight { session.correct() } else { session.wrong() } }
         // Piles follow the level after scoring, so redeal if correct()/wrong() moved it across a pile-count step.
         if ShapeShiftLogic.pileCount(level: session.level) != l.piles.count { l.deal(level: session.level, using: &rng) }
-        withAnimation(.snappy(duration: 0.18)) {
+        withAnimation(Theme.motion(.snappy(duration: 0.18))) {
             logic = l
             last = r
             lastID += 1
@@ -291,7 +291,7 @@ private struct ShapeShiftPileStyle: ButtonStyle {
             .shadow(color: lit ? tint.opacity(0.45) : .black.opacity(0.08), radius: lit ? 10 : 4, y: 3)
             .contentShape(shape)
             .scaleEffect(lit ? 1.05 : 1)
-            .animation(.snappy(duration: 0.12), value: lit)
+            .animation(Theme.motion(.snappy(duration: 0.12)), value: lit)
             .animation(.snappy(duration: 0.1), value: down)
     }
 }

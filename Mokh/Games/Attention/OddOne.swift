@@ -207,13 +207,13 @@ struct OddOneView: View {
             session.wrong()
             missed = i
             misses += 1
-            withAnimation(.snappy(duration: 0.15)) { revealing = true }
+            withAnimation(Theme.motion(.snappy(duration: 0.15))) { revealing = true }
             serial += 1
         }
     }
 
     private func clear() {
-        withAnimation(.snappy(duration: 0.1)) { trial = nil }
+        withAnimation(Theme.motion(.snappy(duration: 0.1))) { trial = nil }
         serial += 1
     }
 
@@ -226,7 +226,7 @@ struct OddOneView: View {
         }
         guard trial == nil, await session.sleep(0.12) else { return }
         let t = OddOneLogic.make(level: session.level, using: &rng)
-        withAnimation(.snappy(duration: 0.15)) {
+        withAnimation(Theme.motion(.snappy(duration: 0.15))) {
             trial = t
             shown += 1
         }
@@ -236,8 +236,9 @@ struct OddOneView: View {
 private extension View {
     /// A short sideways shake (under 0.2 s) each time `trigger` changes. Display only.
     func oddOneShake(_ trigger: Int, amount: CGFloat) -> some View {
-        keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { content, x in
-            content.offset(x: x)
+        let still = Theme.reduceMotion
+        return keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { content, x in
+            content.offset(x: still ? 0 : x)
         } keyframes: { _ in
             KeyframeTrack {
                 LinearKeyframe(amount, duration: 0.04)

@@ -98,7 +98,7 @@ struct GridRecallView: View {
                 HStack(spacing: gap) {
                     ForEach(0..<t.size, id: \.self) { c in
                         let i = r * t.size + c
-                        let shakes = i == miss
+                        let shakes = i == miss && !Theme.reduceMotion
                         face(look(i, t), tile: tile)
                             .keyframeAnimator(initialValue: 0.0, trigger: miss) { v, x in
                                 v.offset(x: shakes ? x : 0)
@@ -204,32 +204,32 @@ struct GridRecallView: View {
             guard await session.sleep(rest) else { return }
         }
         let t = GridRecallLogic.trial(level: session.level, using: &rng)
-        withAnimation(.snappy(duration: 0.2)) {
+        withAnimation(Theme.motion(.snappy(duration: 0.2))) {
             trial = t
             found = []
             miss = nil
             stage = .watch
         }
         guard await session.sleep(t.exposure) else { return }
-        withAnimation(.snappy(duration: 0.15)) { stage = .recall }
+        withAnimation(Theme.motion(.snappy(duration: 0.15))) { stage = .recall }
     }
 
     private func tap(_ i: Int) {
         guard stage == .recall, let t = trial, !found.contains(i) else { return }
         if t.tiles.contains(i) {
-            withAnimation(.spring(duration: 0.12, bounce: 0.4)) { _ = found.insert(i) }
+            withAnimation(Theme.motion(.spring(duration: 0.12, bounce: 0.4))) { _ = found.insert(i) }
             guard found.count == t.tiles.count else { return }
             session.correct(points: GridRecallLogic.points(t))
             end(rest: 0.3)
         } else {
-            withAnimation(.snappy(duration: 0.15)) { miss = i }
+            withAnimation(Theme.motion(.snappy(duration: 0.15))) { miss = i }
             session.wrong()
             end(rest: 1.0)
         }
     }
 
     private func end(rest: Double) {
-        withAnimation(.snappy(duration: 0.15)) { stage = .done }
+        withAnimation(Theme.motion(.snappy(duration: 0.15))) { stage = .done }
         self.rest = rest
         round += 1
     }

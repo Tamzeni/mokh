@@ -138,7 +138,7 @@ struct InkClashView: View {
 
     private func deal() {
         let t = InkClashLogic.trial(level: session.level, using: &rng)
-        withAnimation(.snappy(duration: 0.18)) {
+        withAnimation(Theme.motion(.snappy(duration: 0.18))) {
             trial = t
             trialID += 1
         }
@@ -154,8 +154,9 @@ struct InkClashView: View {
 private extension View {
     /// A short sideways shake (under 0.2 s) each time `trigger` changes. Display only.
     func inkClashShake(_ trigger: Int) -> some View {
-        keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { content, x in
-            content.offset(x: x)
+        let still = Theme.reduceMotion
+        return keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { content, x in
+            content.offset(x: still ? 0 : x)
         } keyframes: { _ in
             KeyframeTrack {
                 LinearKeyframe(7, duration: 0.04)

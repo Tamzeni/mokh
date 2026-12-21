@@ -101,7 +101,7 @@ struct SpinMatchView: View {
             Spacer()
             Text("Same shape, or a mirror image?")
                 .font(Theme.body(16).weight(.bold))
-                .foregroundStyle(accent)
+                .foregroundStyle(GameInfo.spinMatch.area.ink)
                 .padding(.horizontal, 14).padding(.vertical, 6)
                 .background(accent.opacity(0.14), in: Capsule())
             if let puzzle {
@@ -145,13 +145,13 @@ struct SpinMatchView: View {
             .buttonStyle(ChoiceButtonStyle(tint: reveal == mirrored ? Theme.good : GameInfo.spinMatch.area.color))
             .opacity(reveal == nil || reveal == mirrored ? 1 : 0.35)
             .scaleEffect(reveal == mirrored ? 1.04 : 1)
-            .animation(.snappy(duration: 0.15), value: reveal)
+            .animation(Theme.motion(.snappy(duration: 0.15)), value: reveal)
             .accessibilityIdentifier(id)
     }
 
     private func deal() {
         let p = SpinMatchLogic.puzzle(level: session.level, using: &rng)
-        withAnimation(.snappy(duration: 0.15)) {
+        withAnimation(Theme.motion(.snappy(duration: 0.15))) {
             puzzle = p
             reveal = nil
             puzzleID += 1
@@ -212,8 +212,10 @@ private struct FigureDrawing: View {
 private struct SpinMatchShake: ViewModifier {
     let trigger: Int
     func body(content: Content) -> some View {
-        content.keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { view, x in
-            view.offset(x: x)
+        // Under Reduce Motion a miss still flashes and buzzes; it just does not shake.
+        let still = Theme.reduceMotion
+        return content.keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { view, x in
+            view.offset(x: still ? 0 : x)
         } keyframes: { _ in
             KeyframeTrack {
                 LinearKeyframe(-7, duration: 0.04)

@@ -174,7 +174,7 @@ struct CenterArrowView: View {
     }
 
     private func clear() {
-        withAnimation(.snappy(duration: 0.1)) { trial = nil }
+        withAnimation(Theme.motion(.snappy(duration: 0.1))) { trial = nil }
         serial += 1
     }
 
@@ -191,7 +191,7 @@ struct CenterArrowView: View {
         let level = session.level
         let t = CenterArrowLogic.make(level: level, using: &rng)
         fourWay = CenterArrowLogic.directions(level: level).count == 4
-        withAnimation(.snappy(duration: 0.12)) {
+        withAnimation(Theme.motion(.snappy(duration: 0.12))) {
             trial = t
             shown += 1
         }

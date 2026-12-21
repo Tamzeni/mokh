@@ -156,7 +156,7 @@ struct GreaterSideView: View {
             Spacer()
             Text("Tap the bigger side")
                 .font(Theme.body(16).weight(.bold))
-                .foregroundStyle(Area.math.color)
+                .foregroundStyle(Area.math.ink)
                 .padding(.horizontal, 14).padding(.vertical, 6)
                 .background(Area.math.color.opacity(0.14), in: Capsule())
             if let problem {
@@ -205,7 +205,7 @@ struct GreaterSideView: View {
     }
 
     private func deal() {
-        withAnimation(.snappy(duration: 0.18)) {
+        withAnimation(Theme.motion(.snappy(duration: 0.18))) {
             problem = GreaterSideLogic.problem(level: session.level, using: &rng)
             serial += 1
         }
@@ -222,8 +222,10 @@ struct GreaterSideView: View {
 private struct GreaterSideShake: ViewModifier {
     let trigger: Int
     func body(content: Content) -> some View {
-        content.keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { view, x in
-            view.offset(x: x)
+        // Under Reduce Motion a miss still flashes and buzzes; it just does not shake.
+        let still = Theme.reduceMotion
+        return content.keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { view, x in
+            view.offset(x: still ? 0 : x)
         } keyframes: { _ in
             KeyframeTrack {
                 LinearKeyframe(-7, duration: 0.04)
