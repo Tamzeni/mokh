@@ -53,8 +53,8 @@ shot() {
   alpha=$(sips -g hasAlpha "$out/$1.png" | awk '/hasAlpha/{print $2}')
   [ "$alpha" = no ] || { echo "error: $out/$1.png still has an alpha channel" >&2; exit 1; }
   case $size in
-    1320x2868|1290x2796|1260x2736|1206x2622|1179x2556|1284x2778|1242x2688) ;;
-    *) echo "warning: $out/$1.png is $size, not an accepted iPhone screenshot size" >&2 ;;
+    1320x2868|1290x2796|1260x2736|1206x2622|1179x2556|1284x2778|1242x2688|2064x2752|2048x2732) ;;
+    *) echo "warning: $out/$1.png is $size, not an accepted iPhone or 13-inch iPad screenshot size" >&2 ;;
   esac
   echo "$out/$1.png $size"
 }

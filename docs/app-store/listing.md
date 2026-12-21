@@ -74,7 +74,7 @@ Swipes, drags and taps instead of rows of buttons. A short how-to and an optiona
 OFFLINE AND PRIVATE
 - No account, no sign-in
 - No ads and no purchases
-- No network connection needed, and nothing is collected: your history stays on your iPhone
+- No network connection needed, and nothing is collected: your history stays on your device
 - Light and dark mode, and text outside the game boards follows your system text size
 
 Mokh is open source under the MIT licence.

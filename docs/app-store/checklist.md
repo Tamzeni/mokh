@@ -6,7 +6,7 @@ Rules were checked against developer.apple.com on 2026-12-21; the URL is beside 
 Re-check anything marked "not confirmed" in App Store Connect itself.
 
 Fixed values (owner decisions): seller and copyright holder Revaluar Technology LTD, bundle ID
-`com.tamzeni.mokh`, iPhone only, iOS 18+, English only, Free, MIT licence.
+`com.tamzeni.mokh`, iPhone and iPad, iOS 18+, English only, Free, MIT licence.
 
 ## 0. Account level (before the app record)
 
@@ -86,7 +86,7 @@ Fixed values (owner decisions): seller and copyright holder Revaluar Technology 
 12. **ready** - Availability: all countries and regions **except China mainland** (owner decision: games there
     need a licence Mokh does not have), EU included.
 13. **owner** - iPhone apps can also be offered on Apple silicon Macs and Apple Vision Pro. Decide whether to keep
-    those ticked or untick both, since the app is designed and tested for iPhone portrait only.
+    those ticked or untick both, since the app is designed and tested for iPhone and iPad only.
 
 ## 4. App Privacy
 

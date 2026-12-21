@@ -31,6 +31,7 @@ struct GamePlayView: View {
     var body: some View {
         ZStack {
             Backdrop(tint: game.area.color)
+            // Only the countdown and the board scale with the window; how-to and results lay out as a readable column.
             switch stage {
             case .howTo:
                 HowToView(game: game, firstTime: !seenHowTo, close: { dismiss() }) { wantsPractice in
@@ -45,8 +46,9 @@ struct GamePlayView: View {
                     if UIApplication.shared.applicationState == .background { session.pause() }
                 }
                 .id(session.id)
+                .gameStage()
             case .playing:
-                playing
+                playing.gameStage()
             case .results:
                 ResultsView(game: game, session: session, earlier: earlier,
                             again: { begin(practice: false) }, done: { dismiss() })
@@ -81,6 +83,7 @@ struct GamePlayView: View {
                             }
                             .background(Backdrop(tint: game.area.color))
                         }
+                        .unscaled()
                 }
             }
         }
@@ -107,6 +110,114 @@ struct GamePlayView: View {
                                   endLevel: session.level, bestStreak: session.bestStreak))
         try? context.save()
         stage = .results
+    }
+}
+
+// MARK: - Stage (iPad windows)
+
+/// Read once: the idiom never changes while the app runs, so the iPhone layout below is never wrapped at all.
+@MainActor private let stageIsPad: Bool = UIDevice.current.userInterfaceIdiom == .pad
+
+private struct StageScaleKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 1
+}
+
+extension EnvironmentValues {
+    /// How much `gameStage()` magnifies (above 1) or shrinks (below 1) the board around this view.
+    var stageScale: CGFloat {
+        get { self[StageScaleKey.self] }
+        set { self[StageScaleKey.self] = newValue }
+    }
+}
+
+/// Board scale for an iPad window. Up, to fill a big window as a phone board would fill an iPhone
+/// (440 x 820 points, the largest iPhone). Down, so a narrow or short window (1/3 Split View, a small
+/// Stage Manager window) still gets a board at least 375 x 640 points, the smallest iPhone the games fit.
+func stageScale(for size: CGSize) -> CGFloat {
+    let up: CGFloat = min(size.width / 440, size.height / 820)
+    if up > 1 { return up }
+    let down: CGFloat = min(size.width / 375, size.height / 640)
+    // The floor only guards the zero size GeometryReader can report before the first layout.
+    return max(0.5, min(1, down))
+}
+
+extension View {
+    /// Games lay their boards out for a phone. In an iPad window the board keeps a phone-sized layout
+    /// (375 to 560 points wide) and is scaled to the window, so targets and text grow with it instead
+    /// of floating in empty space. Gestures, `GeometryReader` maths and named coordinate spaces inside
+    /// stay in board points, so no game needs to know. On iPhone this adds nothing.
+    @MainActor @ViewBuilder
+    func gameStage() -> some View {
+        if stageIsPad {
+            GeometryReader { g in
+                let s: CGFloat = stageScale(for: g.size)
+                let w: CGFloat = min(g.size.width / s, 560)
+                let h: CGFloat = g.size.height / s
+                self.environment(\.stageScale, s)
+                    .frame(width: w, height: h)
+                    .scaleEffect(s)
+                    .frame(width: g.size.width, height: g.size.height)
+            }
+        } else {
+            self
+        }
+    }
+
+    /// Undoes `gameStage()` for this view: it lays out in real window points (the pause menu over the board).
+    func unscaled() -> some View { modifier(Unscaled()) }
+
+    /// A screen that is read rather than played (how-to, results, pause): on a regular-width iPad it becomes a
+    /// centred column with text one Dynamic Type step larger. On iPhone and compact iPad windows nothing changes.
+    func readableColumn(maxWidth: CGFloat = 560, maxHeight: CGFloat = .infinity) -> some View {
+        modifier(ReadableColumn(maxWidth: maxWidth, maxHeight: maxHeight))
+    }
+}
+
+private struct Unscaled: ViewModifier {
+    @Environment(\.stageScale) private var scale
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if stageIsPad {
+            GeometryReader { g in
+                content
+                    .environment(\.stageScale, 1)
+                    .frame(width: g.size.width * scale, height: g.size.height * scale)
+                    .scaleEffect(1 / scale)
+                    .frame(width: g.size.width, height: g.size.height)
+            }
+        } else {
+            content
+        }
+    }
+}
+
+private struct ReadableColumn: ViewModifier {
+    let maxWidth: CGFloat
+    let maxHeight: CGFloat
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if stageIsPad {
+            // Values, not branches, follow the size class: a Split View resize must not reset the screen's state.
+            let regular: Bool = sizeClass == .regular
+            content
+                .frame(maxWidth: regular ? maxWidth : .infinity, maxHeight: regular ? maxHeight : .infinity)
+                .dynamicTypeSize(regular ? Self.oneStepUp(typeSize) : typeSize)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            content
+        }
+    }
+
+    /// One Dynamic Type step larger, never past the app's AX2 cap and never smaller than the user's own size.
+    static func oneStepUp(_ size: DynamicTypeSize) -> DynamicTypeSize {
+        let all: [DynamicTypeSize] = DynamicTypeSize.allCases
+        guard let i = all.firstIndex(of: size), i + 1 < all.count else { return size }
+        let next: DynamicTypeSize = min(all[i + 1], DynamicTypeSize.accessibility2)
+        return max(size, next)
     }
 }
 
@@ -217,6 +328,7 @@ struct PauseOverlay: View {
                 Button("Quit round", action: quit).buttonStyle(ChoiceButtonStyle(tint: .gray))
             }
             .padding(32)
+            .readableColumn(maxWidth: 440)
         }
     }
 }
@@ -248,7 +360,7 @@ struct CountdownView: View {
                 withAnimation(Theme.motion(.snappy)) { n = i }
                 pulse = false
                 withAnimation(Theme.motion(.spring(duration: 0.4, bounce: 0.5))) { pulse = true }
-                try? await Task.sleep(for: .milliseconds(600))
+                try? await Task.sleep(for: .milliseconds(Launch.uiTest ? 200 : 600))
                 if Task.isCancelled { return }
             }
             done()
@@ -308,6 +420,7 @@ struct HowToView: View {
                 .accessibilityIdentifier("howto.play")
         }
         .padding(16)
+        .readableColumn(maxHeight: 940)
     }
 
     private func stepContent(_ step: HowToStep) -> some View {
@@ -341,6 +454,7 @@ struct ResultsView: View {
     let again: () -> Void
     let done: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var revealed = false
     /// Off for a beat so a tap meant for the round's last answer cannot press Done or Play again.
     @State private var armed = false
@@ -433,14 +547,19 @@ struct ResultsView: View {
                 Button("Play again", action: again)
                     .buttonStyle(ChoiceButtonStyle(tint: game.area.color))
                     .accessibilityIdentifier("results.again")
-                    .allowsHitTesting(armed)
+                    // The end-to-end test pokes the screen at random while a round runs; a late poke on
+                    // Play again would play a game twice and throw off its round count.
+                    .allowsHitTesting(armed && !Launch.uiTest)
                 Button("Done", action: done)
                     .buttonStyle(ChoiceButtonStyle(tint: .gray))
                     .accessibilityIdentifier("results.done")
                     .allowsHitTesting(armed)
             }
             .padding(20)
+            .readableColumn()
         }
+        // A short column sits in the middle of a tall iPad window instead of at its top; nil is the default.
+        .defaultScrollAnchor(sizeClass == .regular ? UnitPoint.center : nil, for: .alignment)
         .overlay { if isBest && !reduceMotion { Confetti().allowsHitTesting(false) } }
         .onAppear { withAnimation(Theme.motion(.easeOut(duration: 0.9))) { revealed = true } }
         .task { try? await Task.sleep(for: .seconds(0.7)); armed = true }

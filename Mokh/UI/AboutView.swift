@@ -3,6 +3,7 @@ import SwiftUI
 /// About Mokh: version, what happens to your data, links, and the licence notices the app must ship.
 struct AboutView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     private var version: String {
         let info = Bundle.main.infoDictionary
@@ -50,6 +51,7 @@ struct AboutView: View {
                 }
             }
             .padding()
+            .readableWidth(700, when: sizeClass == .regular)
         }
         .accessibilityIdentifier("about.screen")
         .background(Backdrop())
