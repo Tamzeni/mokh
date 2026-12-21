@@ -60,8 +60,10 @@ struct TapRushLogic {
         switch mode {
         case .up: (1...n).map(String.init)
         case .down: (1...n).reversed().map(String.init)
-        case .mixed: (0..<n).map { i in
-            i % 2 == 0 ? String(i / 2 + 1) : String(Character(UnicodeScalar(UInt8(65 + i / 2))))
+        case .mixed: (0..<n).map { (i: Int) -> String in
+            if i % 2 == 0 { return String(i / 2 + 1) }
+            let letter = UnicodeScalar(UInt8(65 + i / 2))
+            return String(Character(letter))
         }
         }
     }
