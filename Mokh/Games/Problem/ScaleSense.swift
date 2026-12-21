@@ -153,7 +153,7 @@ struct ScaleSenseView: View {
                     .id(puzzleID)
                     .transition(.scale(scale: 0.9).combined(with: .opacity))
                     Spacer(minLength: 0)
-                    (Text("Which is ") + Text(puzzle.askHeaviest ? "heaviest" : "lightest").foregroundStyle(accent) + Text("?"))
+                    (Text("Which is ") + Text(puzzle.askHeaviest ? "heaviest" : "lightest").foregroundStyle(GameInfo.scaleSense.area.ink) + Text("?"))
                         .font(Theme.title(22))
                         .padding(.horizontal, 16).padding(.vertical, 4)
                         .background(accent.opacity(0.12), in: Capsule())
@@ -169,7 +169,7 @@ struct ScaleSenseView: View {
                             .buttonStyle(ScaleSenseTile(glow: reveal == i))
                             .opacity(reveal == nil || reveal == i ? 1 : 0.35)
                             .scaleEffect(reveal == i ? 1.05 : 1)
-                            .animation(.snappy(duration: 0.15), value: reveal)
+                            .animation(Theme.motion(.snappy(duration: 0.15)), value: reveal)
                             .accessibilityLabel("Shape \(i + 1)")
                             .accessibilityIdentifier("option.\(i)")
                         }
@@ -184,7 +184,7 @@ struct ScaleSenseView: View {
 
     private func deal() {
         let p = ScaleSenseLogic.puzzle(level: session.level, using: &rng)
-        withAnimation(.snappy(duration: 0.18)) {
+        withAnimation(Theme.motion(.snappy(duration: 0.18))) {
             puzzle = p
             reveal = nil
             puzzleID += 1
@@ -312,8 +312,10 @@ private struct ScaleSenseTile: ButtonStyle {
 private struct ScaleSenseShake: ViewModifier {
     let trigger: Int
     func body(content: Content) -> some View {
-        content.keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { view, x in
-            view.offset(x: x)
+        // Under Reduce Motion a miss still flashes and buzzes; it just does not shake.
+        let still = Theme.reduceMotion
+        return content.keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { view, x in
+            view.offset(x: still ? 0 : x)
         } keyframes: { _ in
             KeyframeTrack {
                 LinearKeyframe(-7, duration: 0.04)

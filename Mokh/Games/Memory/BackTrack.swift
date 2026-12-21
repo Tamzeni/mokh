@@ -180,14 +180,14 @@ struct BackTrackView: View {
         if next.n != shownN {
             // A drop in N keeps the stream (no memorise phase), so its banner is brief.
             let banner = next.n > shownN ? 1.4 : 0.6
-            withAnimation(.snappy(duration: 0.2)) {
+            withAnimation(Theme.motion(.snappy(duration: 0.2))) {
                 announcing = true
                 shownN = next.n
             }
             guard await session.sleep(banner) else { return }
-            withAnimation(.snappy(duration: 0.2)) { announcing = false }
+            withAnimation(Theme.motion(.snappy(duration: 0.2))) { announcing = false }
         }
-        withAnimation(.spring(duration: 0.18, bounce: 0.35)) { item = next }
+        withAnimation(Theme.motion(.spring(duration: 0.18, bounce: 0.35))) { item = next }
         dealtAt = session.elapsed
         answerable = next.isMatch != nil
         guard await session.sleep(next.isMatch == nil ? 0.9 : BackTrackLogic.deadline(level: level)) else { return }

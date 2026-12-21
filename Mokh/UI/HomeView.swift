@@ -4,6 +4,7 @@ import SwiftData
 struct HomeView: View {
     @Query(sort: \PlayRecord.date) private var records: [PlayRecord]
     @State private var playing: GameInfo?
+    @State private var showAbout = false
     /// The rest of a session in progress, and the round count when its current game started.
     @State private var queue: [GameInfo] = []
     @State private var roundsAtStart = 0
@@ -32,7 +33,7 @@ struct HomeView: View {
                             HStack(alignment: .firstTextBaseline) {
                                 Label(area.title, systemImage: area.symbol)
                                     .font(Theme.title(20))
-                                    .foregroundStyle(area.color)
+                                    .foregroundStyle(area.ink)
                                 Spacer()
                                 Text((Stats.areaIndex(area, in: plays).map { "\(Int($0.rounded())) · " } ?? "") + "\(games.count) games")
                                     .font(Theme.text(.footnote)).foregroundStyle(.secondary)
@@ -53,17 +54,20 @@ struct HomeView: View {
                             .padding(.horizontal, -16)
                         }
                     }
-                    Text("Mokh \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
-                        .font(Theme.text(.footnote))
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity)
-                        .accessibilityIdentifier("home.version")
+                    Button { showAbout = true } label: {
+                        Label("About Mokh \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")", systemImage: "info.circle")
+                            .font(Theme.text(.footnote))
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .accessibilityIdentifier("home.version")
                 }
                 .padding(16)
             }
             .background(Backdrop())
             .toolbar(.hidden, for: .navigationBar)
         }
+        .sheet(isPresented: $showAbout) { NavigationStack { AboutView() } }
         .onAppear { if let id = Launch.openGame, playing == nil { playing = Catalog.game(id: id) } }
         .fullScreenCover(item: $playing, onDismiss: nextInSession) { game in
             GamePlayView(game: game)

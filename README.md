@@ -90,6 +90,7 @@ Debug builds only:
 - `-level <n>` - start rounds at level n (1-20).
 - `-roundSeconds <n>` - round length.
 - `-demoData` - an in-memory store filled with a month of made-up rounds.
+- `-statsTab` - open on the Stats tab.
 
 `shots.sh <dir> [level]` screenshots every game mid-round in the booted simulator.
 
@@ -109,7 +110,13 @@ and listed under [Releases](../../releases); changes are in [CHANGELOG.md](CHANG
 Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Security problems go
 through [SECURITY.md](SECURITY.md).
 
+## Privacy
+
+Mokh collects no data: see the [privacy policy](https://mokh-app.pages.dev/privacy).
+
 ## License
 
-[GPL-3.0](LICENSE). The Mokh name and app icon are not covered by that license. The bundled Rubik font
+[MIT](LICENSE). The Mokh name and app icon are not covered by that license. The bundled Rubik font
 (`Mokh/Fonts`) is under the SIL Open Font License 1.1, included beside it.
+[Vortex](https://github.com/twostraws/Vortex) and [Pow](https://github.com/EmergeTools/Pow) are MIT-licensed.
+The app's About screen shows every notice.

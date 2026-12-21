@@ -81,6 +81,15 @@ extension Theme {
         LinearGradient(colors: [c.lit, c.deep], startPoint: .topLeading, endPoint: .bottomTrailing)
     }
     static var shape: RoundedRectangle { RoundedRectangle(cornerRadius: corner, style: .continuous) }
+
+    /// The system Reduce Motion setting, read at call time so game code outside a view body can use it.
+    @MainActor static var reduceMotion: Bool { UIAccessibility.isReduceMotionEnabled }
+
+    /// A decorative animation, or nil under Reduce Motion so the change lands at once.
+    /// Never wrap motion the player has to follow (a falling block, a rolling ball, a moving target).
+    @MainActor static func motion(_ animation: Animation) -> Animation? {
+        reduceMotion ? nil : animation
+    }
 }
 
 /// Screen background: the plain grouped colour with two soft washes of the tint.

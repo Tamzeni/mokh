@@ -192,7 +192,7 @@ struct QuickSortView: View {
                         QuickSortBin(rule: rule, matching: !rule.matchOnLeft, highlight: cue)
                     }
                     .scaleEffect(cue && !ready ? 1.05 : 1)
-                    .animation(.snappy(duration: 0.2), value: ready)
+                    .animation(Theme.motion(.snappy(duration: 0.2)), value: ready)
                 }
                 SwipeSurface(tint: Area.speed.color, isEnabled: ready, id: [trialID, resets],
                              onSwipe: { answer(left: $0 == .left) }) {
@@ -224,13 +224,13 @@ struct QuickSortView: View {
         .onAppear { if trial == nil { deal() } }
         .task(id: trialID) {
             guard !ready else { return }
-            if await session.sleep(0.3) { withAnimation(.snappy(duration: 0.15)) { ready = true } }
+            if await session.sleep(0.3) { withAnimation(Theme.motion(.snappy(duration: 0.15))) { ready = true } }
         }
     }
 
     private func deal() {
         let t = logic.next(level: session.level, using: &rng)
-        withAnimation(.spring(duration: 0.15, bounce: 0.35)) {
+        withAnimation(Theme.motion(.spring(duration: 0.15, bounce: 0.35))) {
             trial = t
             ready = !t.ruleChanged
             trialID += 1

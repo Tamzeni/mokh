@@ -133,15 +133,15 @@ struct GameHUD: View {
                     Text("\(session.score)")
                         .font(Theme.number(28))
                         .contentTransition(.numericText())
-                        .animation(.snappy, value: session.score)
+                        .animation(Theme.motion(.snappy), value: session.score)
                         .accessibilityIdentifier("hud.score")
                     Text(session.isPractice ? "WARM-UP" : "LEVEL \(session.level)")
                         .font(Theme.text(.caption2, .heavy))
-                        .foregroundStyle(game.area.color)
+                        .foregroundStyle(game.area.ink)
                         .padding(.horizontal, 8).padding(.vertical, 2)
                         .background(game.area.color.opacity(0.14), in: Capsule())
                         .contentTransition(.numericText())
-                        .animation(.snappy, value: session.level)
+                        .animation(Theme.motion(.snappy), value: session.level)
                 }
                 Spacer()
                 Text(timeText)
@@ -207,7 +207,7 @@ struct PauseOverlay: View {
             // Opaque on purpose: a see-through pause screen would let players study the stimuli.
             Theme.background.ignoresSafeArea()
             VStack(spacing: 16) {
-                Text("Paused").font(Theme.title())
+                Text("Paused").font(Theme.text(.title, .bold))
                 Button("Resume", action: resume).buttonStyle(ChoiceButtonStyle())
                     .accessibilityIdentifier("pause.resume")
                 Button("Restart", action: restart).buttonStyle(ChoiceButtonStyle(tint: .gray))
@@ -245,9 +245,9 @@ struct CountdownView: View {
         }
         .task {
             for i in stride(from: 3, through: 1, by: -1) {
-                withAnimation(.snappy) { n = i }
+                withAnimation(Theme.motion(.snappy)) { n = i }
                 pulse = false
-                withAnimation(.spring(duration: 0.4, bounce: 0.5)) { pulse = true }
+                withAnimation(Theme.motion(.spring(duration: 0.4, bounce: 0.5))) { pulse = true }
                 try? await Task.sleep(for: .milliseconds(600))
                 if Task.isCancelled { return }
             }
@@ -276,23 +276,14 @@ struct HowToView: View {
             Text(game.name).font(Theme.title(30))
             Text(game.area.title.uppercased())
                 .font(Theme.text(.caption, .bold))
-                .foregroundStyle(game.area.color)
+                .foregroundStyle(game.area.ink)
             TabView(selection: $page) {
                 ForEach(Array(game.howTo.enumerated()), id: \.offset) { i, step in
-                    VStack(spacing: 20) {
-                        Image(systemName: step.symbol)
-                            .font(.system(size: 54, weight: .bold))
-                            .foregroundStyle(.white)
-                            .frame(width: 124, height: 124)
-                            .background(Theme.gradient(game.area.color), in: Circle())
-                            .shadow(color: game.area.color.opacity(0.4), radius: 14, y: 8)
-                        Text(step.title).font(Theme.title(22))
-                        Text(step.text)
-                            .font(Theme.body())
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
+                    // Centred when it fits; scrolls when large text makes it taller than the card.
+                    ViewThatFits(in: .vertical) {
+                        stepContent(step)
+                        ScrollView { stepContent(step) }
                     }
-                    .padding(24)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .card()
                     .padding(.horizontal, 8)
@@ -303,7 +294,7 @@ struct HowToView: View {
             .tabViewStyle(.page(indexDisplayMode: .always))
             .indexViewStyle(.page(backgroundDisplayMode: .always))
             if page < game.howTo.count - 1 {
-                Button("Next") { withAnimation { page += 1 } }
+                Button("Next") { withAnimation(Theme.motion(.default)) { page += 1 } }
                     .buttonStyle(ChoiceButtonStyle(tint: game.area.color))
                     .accessibilityIdentifier("howto.next")
             } else {
@@ -312,11 +303,31 @@ struct HowToView: View {
                     .accessibilityIdentifier("howto.practice")
             }
             Button(firstTime ? "Jump straight in" : "Play") { start(false) }
-                .font(Theme.body().weight(.bold))
+                .font(Theme.text(.body, .bold))
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("howto.play")
         }
         .padding(16)
+    }
+
+    private func stepContent(_ step: HowToStep) -> some View {
+        VStack(spacing: 20) {
+            Image(systemName: step.symbol)
+                .font(.system(size: 54, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 124, height: 124)
+                .background(Theme.gradient(game.area.color), in: Circle())
+                .shadow(color: game.area.color.opacity(0.4), radius: 14, y: 8)
+            Text(step.title).font(Theme.text(.title2, .bold))
+                .multilineTextAlignment(.center)
+            Text(step.text)
+                .font(Theme.text(.body, .medium))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -329,6 +340,7 @@ struct ResultsView: View {
     let earlier: [Play]
     let again: () -> Void
     let done: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var revealed = false
     /// Off for a beat so a tap meant for the round's last answer cannot press Done or Play again.
     @State private var armed = false
@@ -366,7 +378,7 @@ struct ResultsView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel((after == before ? "Level \(before)" : "Level \(before) to \(after)") + ", rank \(Rank.rank(forLevel: after).title)")
         .accessibilityIdentifier("results.level")
-        .changeEffect(.shine, value: revealed, isEnabled: after > before)
+        .changeEffect(.shine, value: revealed, isEnabled: after > before && !reduceMotion)
     }
 
     var body: some View {
@@ -375,11 +387,12 @@ struct ResultsView: View {
         let isBest = session.score > 0 && session.score > (best ?? 0)
         ScrollView {
             VStack(spacing: 16) {
-                Text(game.name).font(Theme.title(22)).foregroundStyle(.secondary)
+                Text(game.name).font(Theme.text(.title2, .bold)).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
                 let head = Self.headline(first: earlier.isEmpty, isBest: isBest, levelChange: levels.after - levels.before)
                 Label(head.text, systemImage: head.symbol)
-                    .font(Theme.body().weight(.bold))
-                    .foregroundStyle(game.area.color)
+                    .font(Theme.text(.body, .bold))
+                    .foregroundStyle(game.area.ink)
                 ZStack {
                     Circle().stroke(game.area.color.opacity(0.15), lineWidth: 14)
                     Circle().trim(from: 0, to: revealed ? index / 1000 : 0)
@@ -395,7 +408,7 @@ struct ResultsView: View {
                             .accessibilityIdentifier("results.score")
                         Text("Rating \(Int(index.rounded()))")
                             .font(Theme.body(16).weight(.bold))
-                            .foregroundStyle(game.area.color)
+                            .foregroundStyle(game.area.ink)
                     }
                     .padding(.horizontal, 26)
                 }
@@ -428,8 +441,8 @@ struct ResultsView: View {
             }
             .padding(20)
         }
-        .overlay { if isBest { Confetti().allowsHitTesting(false) } }
-        .onAppear { withAnimation(.easeOut(duration: 0.9)) { revealed = true } }
+        .overlay { if isBest && !reduceMotion { Confetti().allowsHitTesting(false) } }
+        .onAppear { withAnimation(Theme.motion(.easeOut(duration: 0.9))) { revealed = true } }
         .task { try? await Task.sleep(for: .seconds(0.7)); armed = true }
         .sensoryFeedback(.success, trigger: revealed)
     }

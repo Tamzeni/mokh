@@ -104,10 +104,10 @@ struct PathEchoView: View {
                     HStack(spacing: 0) {
                         ForEach(0..<t.columns, id: \.self) { c in
                             let i = r * t.columns + c
-                            let shakes = i == miss
+                            let shakes = i == miss && !Theme.reduceMotion
                             marble(i == under ? .lit : look(i, t), size: cell * 0.72)
                                 .scaleEffect(i == under ? 0.92 : 1)
-                                .animation(.snappy(duration: 0.1), value: under)
+                                .animation(Theme.motion(.snappy(duration: 0.1)), value: under)
                                 .keyframeAnimator(initialValue: 0.0, trigger: miss) { v, x in
                                     v.offset(x: shakes ? x : 0)
                                 } keyframes: { _ in
@@ -230,7 +230,7 @@ struct PathEchoView: View {
             guard await session.sleep(rest) else { return }
         }
         let t = PathEchoLogic.trial(level: session.level, using: &rng)
-        withAnimation(.snappy(duration: 0.2)) {
+        withAnimation(Theme.motion(.snappy(duration: 0.2))) {
             trial = t
             progress = 0
             miss = nil
@@ -239,9 +239,9 @@ struct PathEchoView: View {
         }
         guard await session.sleep(0.4) else { return }
         for i in t.sequence {
-            withAnimation(.snappy(duration: 0.1)) { lit = i }
+            withAnimation(Theme.motion(.snappy(duration: 0.1))) { lit = i }
             guard await session.sleep(t.onTime) else { return }
-            withAnimation(.snappy(duration: 0.1)) { lit = nil }
+            withAnimation(Theme.motion(.snappy(duration: 0.1))) { lit = nil }
             guard await session.sleep(PathEchoLogic.gap) else { return }
         }
         stage = .recall
@@ -264,7 +264,7 @@ struct PathEchoView: View {
     }
 
     private func end(rest: Double) {
-        withAnimation(.snappy(duration: 0.15)) { stage = .done }
+        withAnimation(Theme.motion(.snappy(duration: 0.15))) { stage = .done }
         self.rest = rest
         round += 1
     }

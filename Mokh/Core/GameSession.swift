@@ -11,7 +11,8 @@ final class GameSession: Identifiable {
         let isCorrect: Bool
     }
 
-    static let maxLevel = 20
+    /// Nonisolated so `Stats` (not on the main actor) can read it.
+    nonisolated static let maxLevel = 20
     /// Consecutive correct answers needed to climb one level (3-up / 1-down staircase).
     static let upAfter = 3
 

@@ -82,7 +82,7 @@ struct SwipeSurface<Card: View>: View {
                     removal: .offset(x: (flung?.unit.width ?? 0) * 500, y: (flung?.unit.height ?? 0) * 700)
                         .combined(with: .opacity)))
         }
-        .animation(.easeOut(duration: 0.16), value: id)
+        .animation(Theme.motion(.easeOut(duration: 0.16)), value: id)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
         .gesture(drag, including: isEnabled ? .all : .subviews)
@@ -123,7 +123,7 @@ struct SwipeSurface<Card: View>: View {
                     fire(d)
                 } else {
                     heading = nil
-                    withAnimation(.snappy(duration: 0.18)) { offset = .zero }
+                    withAnimation(Theme.motion(.snappy(duration: 0.18))) { offset = .zero }
                 }
             }
     }
@@ -132,7 +132,7 @@ struct SwipeSurface<Card: View>: View {
         fired = true
         heading = nil
         flung = d
-        withAnimation(.easeOut(duration: 0.14)) {
+        withAnimation(Theme.motion(.easeOut(duration: 0.14))) {
             offset = CGSize(width: d.unit.width * 500, height: d.unit.height * 700)
         }
         onSwipe(d)
@@ -160,7 +160,7 @@ struct SwipeSurface<Card: View>: View {
         .foregroundStyle(active ? tint : Color.secondary)
         .scaleEffect(active ? 1.2 : 1)
         .opacity(active ? 1 : 0.7)
-        .animation(.snappy(duration: 0.12), value: active)
+        .animation(Theme.motion(.snappy(duration: 0.12)), value: active)
         .padding(10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
         .allowsHitTesting(false)

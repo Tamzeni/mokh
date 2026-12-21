@@ -210,7 +210,7 @@ struct HoldFireView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(newRule ? "NEW RULE - tap everything except" : "Tap everything except")
                     .font(Theme.text(.caption, .heavy))
-                    .foregroundStyle(newRule ? Area.attention.color : .secondary)
+                    .foregroundStyle(newRule ? Area.attention.ink : .secondary)
                 Text(rule?.text ?? " ")
                     .font(Theme.title(24))
                     .minimumScaleFactor(0.7)
@@ -247,7 +247,7 @@ struct HoldFireView: View {
     }
 
     private func clear() {
-        withAnimation(.snappy(duration: 0.08)) { trial = nil }
+        withAnimation(Theme.motion(.snappy(duration: 0.08))) { trial = nil }
         serial += 1
     }
 
@@ -265,7 +265,7 @@ struct HoldFireView: View {
         let t = logic.next(level: level, using: &rng)
         // The first rule is announced too, before item 1 appears.
         if t.ruleChanged || rule == nil {
-            withAnimation(.snappy) {
+            withAnimation(Theme.motion(.snappy)) {
                 rule = t.rule
                 newRule = true
             }
@@ -274,7 +274,7 @@ struct HoldFireView: View {
         }
         rule = t.rule
         window = HoldFireLogic.window(level: level)
-        withAnimation(.snappy(duration: 0.1)) {
+        withAnimation(Theme.motion(.snappy(duration: 0.1))) {
             newRule = false
             trial = t
             shown += 1

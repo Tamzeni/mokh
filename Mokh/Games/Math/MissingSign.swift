@@ -143,7 +143,7 @@ struct MissingSignView: View {
             Spacer()
             Text("Which sign fits?")
                 .font(Theme.body(16).weight(.bold))
-                .foregroundStyle(accent)
+                .foregroundStyle(Area.math.ink)
                 .padding(.horizontal, 14).padding(.vertical, 6)
                 .background(accent.opacity(0.14), in: Capsule())
             // The shake sits on a stable container, outside the per-problem identity, so it survives the deal.
@@ -200,9 +200,10 @@ struct MissingSignView: View {
     /// Filled blanks become glowing tiles and pop in; the blank to fill next is tinted; later ones are quiet wells.
     private func blank(_ i: Int, size: CGFloat) -> some View {
         let done = i < filled.count, next = i == filled.count
+        let pop: CGFloat = done && !Theme.reduceMotion ? 1.14 : 1
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         return Text(done ? filled[i].symbol : "?")
-            .foregroundStyle(done ? AnyShapeStyle(.white) : next ? AnyShapeStyle(accent) : AnyShapeStyle(.secondary))
+            .foregroundStyle(done ? AnyShapeStyle(.white) : next ? AnyShapeStyle(Area.math.ink) : AnyShapeStyle(.secondary))
             .frame(minWidth: size * 1.1, minHeight: size * 1.3)
             .background {
                 if done {
@@ -216,14 +217,14 @@ struct MissingSignView: View {
                 view.scaleEffect(k)
             } keyframes: { _ in
                 KeyframeTrack {
-                    CubicKeyframe(done ? 1.14 : 1, duration: 0.07)
+                    CubicKeyframe(pop, duration: 0.07)
                     CubicKeyframe(1, duration: 0.1)
                 }
             }
     }
 
     private func deal() {
-        withAnimation(.snappy(duration: 0.18)) {
+        withAnimation(Theme.motion(.snappy(duration: 0.18))) {
             problem = MissingSignLogic.problem(level: session.level, using: &rng)
             filled = []
             serial += 1
@@ -249,8 +250,10 @@ struct MissingSignView: View {
 private struct MissingSignShake: ViewModifier {
     let trigger: Int
     func body(content: Content) -> some View {
-        content.keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { view, x in
-            view.offset(x: x)
+        // Under Reduce Motion a miss still flashes and buzzes; it just does not shake.
+        let still = Theme.reduceMotion
+        return content.keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { view, x in
+            view.offset(x: still ? 0 : x)
         } keyframes: { _ in
             KeyframeTrack {
                 LinearKeyframe(-7, duration: 0.04)

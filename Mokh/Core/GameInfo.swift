@@ -37,6 +37,27 @@ enum Area: String, CaseIterable, Codable, Identifiable {
         case .math: Color(red: 0.90, green: 0.30, blue: 0.38)
         }
     }
+
+    /// The area colour for text and small symbols: a darker step in light mode and a lighter one
+    /// in dark mode, each at least 4.5:1 on the card and grouped backgrounds. Fills keep `color`.
+    var ink: Color {
+        switch self {
+        case .speed: Self.ink(light: (0.56, 0.31, 0.06), dark: (0.98, 0.66, 0.41))
+        case .memory: Self.ink(light: (0.26, 0.31, 0.70), dark: (0.50, 0.57, 0.96))
+        case .attention: Self.ink(light: (0.06, 0.41, 0.37), dark: (0.42, 0.76, 0.71))
+        case .flexibility: Self.ink(light: (0.56, 0.22, 0.52), dark: (0.86, 0.50, 0.81))
+        case .problem: Self.ink(light: (0.11, 0.38, 0.58), dark: (0.43, 0.70, 0.93))
+        case .math: Self.ink(light: (0.62, 0.20, 0.25), dark: (0.95, 0.49, 0.52))
+        }
+    }
+
+    private static func ink(light: (CGFloat, CGFloat, CGFloat), dark: (CGFloat, CGFloat, CGFloat)) -> Color {
+        let ui = UIColor { (traits: UITraitCollection) -> UIColor in
+            let c: (CGFloat, CGFloat, CGFloat) = traits.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: c.0, green: c.1, blue: c.2, alpha: 1)
+        }
+        return Color(uiColor: ui)
+    }
 }
 
 struct HowToStep: Hashable {

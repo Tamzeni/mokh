@@ -252,7 +252,7 @@ struct RicochetView: View {
         let style = portStyle(p, t)
         let mark = min(c, ring) * 0.78
         let s = RoundedRectangle(cornerRadius: mark * 0.3, style: .continuous)
-        let shakes = stage == .reveal && p == picked && p != t.exit
+        let shakes = stage == .reveal && p == picked && p != t.exit && !Theme.reduceMotion
         return Button { tap(p) } label: {
             ZStack {
                 Color.clear
@@ -324,20 +324,20 @@ struct RicochetView: View {
         }
         let t = RicochetLogic.trial(level: session.level, using: &rng)
         roll = 0
-        withAnimation(.snappy(duration: 0.2)) {
+        withAnimation(Theme.motion(.snappy(duration: 0.2))) {
             trial = t
             picked = nil
             stage = .memorise
         }
         guard await session.sleep(t.memorise) else { return }
-        withAnimation(.snappy(duration: 0.15)) { stage = .predict }
+        withAnimation(Theme.motion(.snappy(duration: 0.15))) { stage = .predict }
     }
 
     private func tap(_ p: Int) {
         guard stage == .predict, let t = trial else { return }
         let ok = p == t.exit
         if ok { session.correct(points: RicochetLogic.points(t)) } else { session.wrong() }
-        withAnimation(.snappy(duration: 0.15)) {
+        withAnimation(Theme.motion(.snappy(duration: 0.15))) {
             picked = p
             stage = .reveal
         }

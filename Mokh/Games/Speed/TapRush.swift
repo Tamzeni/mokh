@@ -110,7 +110,7 @@ struct TapRushView: View {
                     ZStack {
                         ForEach(board.tiles.indices, id: \.self) { i in
                             let t = board.tiles[i]
-                            let shakes = i == missTile
+                            let shakes = i == missTile && !Theme.reduceMotion
                             Button(t.label) { tap(i) }
                                 .buttonStyle(ChoiceButtonStyle(tint: Area.speed.color))
                                 .accessibilityIdentifier("tile.\(t.label)")
@@ -149,7 +149,7 @@ struct TapRushView: View {
         .padding(16)
         .task(id: boardID) {
             if boardID > 0 { guard await session.sleep(0.2) else { return } }
-            withAnimation(.snappy(duration: 0.15)) {
+            withAnimation(Theme.motion(.snappy(duration: 0.15))) {
                 board = TapRushLogic.board(level: session.level, using: &rng)
                 next = 0
             }
@@ -173,7 +173,7 @@ struct TapRushView: View {
             session.wrong()
             return
         }
-        withAnimation(.snappy(duration: 0.12)) { next += 1 }
+        withAnimation(Theme.motion(.snappy(duration: 0.12))) { next += 1 }
         if next == board.tiles.count {
             session.correct(points: TapRushLogic.points(tiles: board.tiles.count, level: board.level))
             boardID += 1

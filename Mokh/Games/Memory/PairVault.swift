@@ -88,14 +88,14 @@ struct PairVaultView: View {
                 guard await session.sleep(0.45) else { return }
             }
             let b = PairVaultLogic.deal(level: session.level, using: &rng)
-            withAnimation(.snappy(duration: 0.25)) {
+            withAnimation(Theme.motion(.snappy(duration: 0.25))) {
                 board = b
                 open = []
             }
         }
         .task(id: missID) {
             guard missID > 0, await session.sleep(0.8) else { return }
-            if open.count == 2 { withAnimation(.snappy(duration: 0.15)) { open = [] } }
+            if open.count == 2 { withAnimation(Theme.motion(.snappy(duration: 0.15))) { open = [] } }
         }
     }
 
@@ -108,7 +108,7 @@ struct PairVaultView: View {
         return LazyVGrid(columns: Array(repeating: GridItem(.fixed(w), spacing: gap), count: cols), spacing: gap) {
             ForEach(b.faces.indices, id: \.self) { i in
                 let faceUp = b.matched.contains(i) || open.contains(i)
-                let shakes = open.count == 2 && open.contains(i)
+                let shakes = open.count == 2 && open.contains(i) && !Theme.reduceMotion
                 // The label is `lip` pt short; the style adds the lip back, so the button stays w x h.
                 Button { tap(i) } label: { card(i, b, width: w).frame(width: w, height: h - Self.lip) }
                     .buttonStyle(Sink(lip: faceUp ? .clear : Area.memory.color.deep.mix(with: .black, by: 0.2), down: faceUp))
@@ -182,12 +182,12 @@ struct PairVaultView: View {
         // A shown miss closes on the next tap, so play never waits for it.
         if open.count == 2 { open = [] }
         guard !open.contains(i) else { return }
-        withAnimation(.snappy(duration: 0.15)) { open.append(i) }
+        withAnimation(Theme.motion(.snappy(duration: 0.15))) { open.append(i) }
         guard open.count == 2 else { return }
         switch b.turn(open[0], open[1]) {
         case .match:
             session.correct(points: 3 * session.level * b.pairs)
-            withAnimation(.snappy(duration: 0.15)) { open = [] }
+            withAnimation(Theme.motion(.snappy(duration: 0.15))) { open = [] }
         case .miss:
             missID += 1
         case .memoryMiss:

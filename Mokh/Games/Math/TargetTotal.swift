@@ -171,6 +171,7 @@ struct TargetTotalView: View {
     private func tileView(_ i: Int, _ tile: TargetTotalLogic.Tile, side: CGFloat) -> some View {
         let on = selected.contains(i)
         let down = finger != nil && lastHit == i
+        let pop: CGFloat = on && !Theme.reduceMotion ? 1.07 : 1
         let accent = Area.math.color
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         return Text(ArithOp.text(tile.value))
@@ -192,7 +193,7 @@ struct TargetTotalView: View {
                 view.scaleEffect(k)
             } keyframes: { _ in
                 KeyframeTrack {
-                    CubicKeyframe(on ? 1.07 : 1, duration: 0.07)
+                    CubicKeyframe(pop, duration: 0.07)
                     CubicKeyframe(1, duration: 0.09)
                 }
             }
@@ -236,11 +237,11 @@ struct TargetTotalView: View {
                 lastHit = i
                 if start {
                     if let k = selected.firstIndex(of: i) {
-                        withAnimation(.snappy(duration: 0.12)) { _ = selected.remove(at: k) }
+                        withAnimation(Theme.motion(.snappy(duration: 0.12))) { _ = selected.remove(at: k) }
                     } else if add(i) { path = [i] } else { locked = true }
                 } else if path.count >= 2, path[path.count - 2] == i {
                     let last = path.removeLast()
-                    withAnimation(.snappy(duration: 0.12)) { selected.removeAll { $0 == last } }
+                    withAnimation(Theme.motion(.snappy(duration: 0.12))) { selected.removeAll { $0 == last } }
                 } else if !selected.contains(i) {
                     if add(i) { path.append(i) } else { locked = true }
                 }
@@ -268,7 +269,7 @@ struct TargetTotalView: View {
 
     private func tap(_ i: Int) {
         if let k = selected.firstIndex(of: i) {
-            withAnimation(.snappy(duration: 0.12)) { _ = selected.remove(at: k) }
+            withAnimation(Theme.motion(.snappy(duration: 0.12))) { _ = selected.remove(at: k) }
             return
         }
         add(i)
@@ -277,14 +278,14 @@ struct TargetTotalView: View {
     /// Adds a tile. Returns false when that reached or passed the target (picks are cleared).
     @discardableResult
     private func add(_ i: Int) -> Bool {
-        withAnimation(.snappy(duration: 0.12)) { selected.append(i) }
+        withAnimation(Theme.motion(.snappy(duration: 0.12))) { selected.append(i) }
         if total > logic.target {
             session.wrong()
-            withAnimation(.snappy(duration: 0.18)) { selected = [] }
+            withAnimation(Theme.motion(.snappy(duration: 0.18))) { selected = [] }
             return false
         } else if total == logic.target {
             session.correct(points: TargetTotalLogic.points(level: session.level, tilesUsed: selected.count))
-            withAnimation(.snappy(duration: 0.18)) {
+            withAnimation(Theme.motion(.snappy(duration: 0.18))) {
                 logic.replace(selected, level: session.level, using: &rng)
                 selected = []
             }
@@ -298,8 +299,10 @@ struct TargetTotalView: View {
 private struct TargetTotalShake: ViewModifier {
     let trigger: Int
     func body(content: Content) -> some View {
-        content.keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { view, x in
-            view.offset(x: x)
+        // Under Reduce Motion a miss still flashes and buzzes; it just does not shake.
+        let still = Theme.reduceMotion
+        return content.keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { view, x in
+            view.offset(x: still ? 0 : x)
         } keyframes: { _ in
             KeyframeTrack {
                 LinearKeyframe(-7, duration: 0.04)

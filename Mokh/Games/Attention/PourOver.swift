@@ -1,21 +1,22 @@
 import SwiftUI
 
-// Pour Over - attention. Divided attention: several cups fill at once; stop each inside its marked band.
+// Fill Line (id pourOver) - attention. Divided attention: several energy cells charge at once from
+// glowing emitter nodes; cut each charge while its level sits inside the marked band.
 
 extension GameInfo {
     static let pourOver = GameInfo(
         id: "pourOver",
         name: "Fill Line",
         area: .attention,
-        tagline: "Stop every cup right on the line.",
-        symbol: "cup.and.saucer.fill",
+        tagline: "Cut every charge right on the line.",
+        symbol: "bolt.batteryblock.fill",
         howTo: [
-            HowToStep(symbol: "cup.and.saucer.fill", title: "Cups are filling",
-                      text: "Every cup fills at its own pace. The brackets beside it mark where the order should stop."),
-            HowToStep(symbol: "hand.tap.fill", title: "Tap to stop",
-                      text: "Tap a cup while the level sits inside its brackets. Too low, too high or overflowing is a miss."),
-            HowToStep(symbol: "drop.fill", title: "Juggle them all",
-                      text: "More cups join as you climb. Some orders get milk on top after the coffee, and some pours stop and start."),
+            HowToStep(symbol: "bolt.batteryblock.fill", title: "Cells are charging",
+                      text: "Every cell charges at its own pace. The brackets beside it mark where the charge should stop."),
+            HowToStep(symbol: "hand.tap.fill", title: "Tap to cut",
+                      text: "Tap a cell while the glow sits inside its brackets. Too low, too high or overloaded is a miss."),
+            HowToStep(symbol: "bolt.horizontal.fill", title: "Juggle them all",
+                      text: "More cells join as you climb. Some take a second charge on top of the first, and some feeds flicker on and off."),
         ],
         // ~33 orders: levels 1-6 three each (630) + levels 7-10 three each at ~1.33 stages (1360) + 2 at 11 (290) = ~2280, less a few misses
         refScore: 2000,
@@ -158,7 +159,7 @@ struct PourOverView: View {
         var order: PourOverLogic.Order
         var stage = 0
         var stageStart: Double
-        /// Level when the current stage began: the coffee line during the milk stage.
+        /// Level when the current stage began: the first charge's line during the second charge.
         var base = 0.0
         var result: PourOverLogic.Outcome?
         var final = 0.0
@@ -178,28 +179,25 @@ struct PourOverView: View {
     @State private var stations: [Station] = []
     @State private var touching: Set<Int> = []
     @State private var clock = PourClock()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let clearDelay = 0.6
-    private static let drinks: [Color] = [
-        Color(red: 0.42, green: 0.25, blue: 0.13),
-        Color(red: 0.56, green: 0.34, blue: 0.17),
-        Color(red: 0.62, green: 0.27, blue: 0.20),
-    ]
-    private static let milk = Color(red: 0.97, green: 0.91, blue: 0.80)
-    private static let crema = Color(red: 0.86, green: 0.64, blue: 0.40)
-    private static let milkSurface = Color(red: 0.80, green: 0.66, blue: 0.48)
-    private static let wood = Color(red: 0.60, green: 0.43, blue: 0.28).opacity(0.55)
+    /// First-charge colours, one per order's `drink` index. Kept clear of the teal band colour.
+    private static let charges: [Color] = [Theme.palette[1], Theme.palette[4], Theme.palette[0]]
+    /// The second charge, stacked on top of the first.
+    private static let boost = Theme.palette[2]
     private static let band = Area.attention.color
 
     var body: some View {
         GeometryReader { geo in
             let rects = Self.layout(count: stations.count, in: CGRect(origin: .zero, size: geo.size))
+            let calm = reduceMotion
             ZStack {
                 TimelineView(.animation(paused: !session.isRunning)) { tl in
                     let t = clock.time(session.elapsed, at: tl.date, running: session.isRunning)
                     let snapshot = stations
                     Canvas { ctx, _ in
-                        for (s, r) in zip(snapshot, rects) { Self.draw(s, in: r, at: t, ctx: &ctx) }
+                        for (s, r) in zip(snapshot, rects) { Self.draw(s, in: r, at: t, calm: calm, ctx: &ctx) }
                     }
                 }
                 ForEach(rects.indices, id: \.self) { i in
@@ -212,7 +210,8 @@ struct PourOverView: View {
                             .onChanged { _ in if touching.insert(i).inserted { stop(i) } }
                             .onEnded { _ in touching.remove(i) })
                         .accessibilityElement()
-                        .accessibilityLabel("Cup \(i + 1)")
+                        .accessibilityLabel("Cell \(i + 1)")
+                        .accessibilityHint("Cuts the charge")
                         .accessibilityAddTraits(.isButton)
                         .accessibilityAction { stop(i) }
                         .accessibilityIdentifier("cup.\(i)")
@@ -287,7 +286,7 @@ struct PourOverView: View {
 
     // MARK: Layout and drawing
 
-    /// One row up to 3 cups, then two rows (top row gets the extra cup).
+    /// One row up to 3 cells, then two rows (top row gets the extra cell).
     static func layout(count: Int, in area: CGRect) -> [CGRect] {
         guard count > 0 else { return [] }
         let rows = count <= 3 ? [count] : [(count + 1) / 2, count / 2]
@@ -298,39 +297,47 @@ struct PourOverView: View {
         }
     }
 
-    private static func liquidColor(_ s: Station, stage: Int) -> Color {
-        stage == 0 ? drinks[s.order.drink % drinks.count] : milk
+    private static func chargeColor(_ s: Station, stage: Int) -> Color {
+        stage == 0 ? charges[s.order.drink % charges.count] : boost
     }
 
-    private static func draw(_ s: Station, in r: CGRect, at t: Double, ctx: inout GraphicsContext) {
+    /// Lit at the top of a charge, deep at its bottom.
+    private static func glow(_ c: Color, from top: CGFloat, to bottom: CGFloat) -> GraphicsContext.Shading {
+        .linearGradient(Gradient(colors: [c.lit, c.deep]), startPoint: CGPoint(x: 0, y: top), endPoint: CGPoint(x: 0, y: bottom))
+    }
+
+    private static func draw(_ s: Station, in r: CGRect, at t: Double, calm: Bool, ctx: inout GraphicsContext) {
         let box = r.insetBy(dx: 4, dy: 4)
         ctx.fill(RoundedRectangle(cornerRadius: Theme.corner).path(in: box), with: .color(Theme.card))
 
-        let cupW = min(box.width * 0.58, 120)
-        let cupH = min(box.height * 0.5, cupW * 1.5)
-        let dripH = min(cupW * 0.55, 56)
-        let gap: CGFloat = 22
-        let top = box.midY - (dripH + gap + cupH + 12) / 2
-        let drip = CGRect(x: box.midX - cupW / 2, y: top, width: cupW, height: dripH)
-        let cup = CGRect(x: box.midX - cupW / 2, y: drip.maxY + gap, width: cupW, height: cupH)
-        func y(_ level: Double) -> CGFloat { cup.maxY - CGFloat(level) * cup.height }
+        let cellW: CGFloat = min(box.width * 0.5, 100)
+        let cellH: CGFloat = min(box.height * 0.5, cellW * 1.8)
+        let nodeD: CGFloat = min(cellW * 0.45, 36)
+        let gap: CGFloat = 20
+        let top: CGFloat = box.midY - (nodeD + gap + cellH + 12) / 2
+        let node = CGRect(x: box.midX - nodeD / 2, y: top, width: nodeD, height: nodeD)
+        let cell = CGRect(x: box.midX - cellW / 2, y: node.maxY + gap, width: cellW, height: cellH)
+        func y(_ level: Double) -> CGFloat { cell.maxY - CGFloat(level) * cell.height }
 
-        ctx.fill(RoundedRectangle(cornerRadius: 4).path(in: CGRect(x: box.minX + 10, y: cup.maxY + 3, width: box.width - 20, height: 8)),
-                 with: .color(wood))
+        // The dock pad each cell sits on.
+        ctx.fill(Capsule().path(in: CGRect(x: cell.minX - 8, y: cell.maxY + 4, width: cell.width + 16, height: 6)),
+                 with: .color(Color.primary.opacity(0.14)))
 
         let total = s.level(at: t)
-        let pouring = s.result == nil && t >= s.stageStart && total < 1 && s.current.isPouring(after: t - s.stageStart)
-        let liquid = liquidColor(s, stage: s.stage)
-        drawDripper(in: drip, tint: s.result == nil ? liquid : Color.primary.opacity(0.3), ctx: &ctx)
-        let tip = CGPoint(x: drip.midX, y: drip.maxY)
-        if pouring {
+        let charging = s.result == nil && t >= s.stageStart && total < 1 && s.current.isPouring(after: t - s.stageStart)
+        let energy = chargeColor(s, stage: s.stage)
+        drawNode(in: node, tint: s.result == nil ? energy : Color.primary.opacity(0.3), live: charging, ctx: &ctx)
+        let tip = CGPoint(x: node.midX, y: node.maxY)
+        if charging {
             let w: CGFloat = s.stage == 0 ? 3 : 4
-            ctx.fill(Path(CGRect(x: tip.x - w / 2, y: tip.y, width: w, height: max(0, y(total) - tip.y))), with: .color(liquid))
+            let reach: CGFloat = max(0, y(total) - tip.y)
+            ctx.fill(Capsule().path(in: CGRect(x: tip.x - w * 2, y: tip.y, width: w * 4, height: reach)), with: .color(energy.opacity(0.25)))
+            ctx.fill(Path(CGRect(x: tip.x - w / 2, y: tip.y, width: w, height: reach)), with: .color(energy.lit))
         } else if s.result == nil, t >= s.stageStart - 0.3 {
-            ctx.fill(Path(ellipseIn: CGRect(x: tip.x - 2.5, y: tip.y, width: 5, height: 6)), with: .color(liquid))
+            ctx.fill(Path(ellipseIn: CGRect(x: tip.x - 3, y: tip.y + 1, width: 6, height: 6)), with: .color(energy))
         }
 
-        // The cup slides in before its pour and away after its result; the dripper stays put.
+        // The cell slides in before its charge and away after its result; the emitter stays put.
         var p = 0.0, dir: CGFloat = 1
         if s.result != nil {
             p = min(max((t - s.resultAt - 0.25) / 0.35, 0), 1)
@@ -343,24 +350,36 @@ struct PourOverView: View {
         layer.translateBy(x: dir * CGFloat(p) * box.width * 0.5, y: 0)
         layer.opacity = 1 - p
 
-        let glass = cupPath(cup)
-        layer.fill(glass, with: .color(Color.primary.opacity(0.06)))
+        let tube = tubePath(cell)
+        layer.fill(tube, with: .color(Color.primary.opacity(0.07)))
         var inner = layer
-        inner.clip(to: glass)
-        let coffee = s.stage == 0 ? total : s.base
-        let amp: CGFloat = pouring ? 1.4 : 0
+        inner.clip(to: tube)
+        // Gauge ticks at every fifth of the cell.
+        var ticks = Path()
+        for k in 1...4 {
+            let yy = y(Double(k) / 5)
+            ticks.move(to: CGPoint(x: cell.minX + 4, y: yy))
+            ticks.addLine(to: CGPoint(x: cell.minX + 10, y: yy))
+        }
+        inner.stroke(ticks, with: .color(Color.primary.opacity(0.2)), lineWidth: 1.5)
+
+        let firstLine: Double = s.stage == 0 ? total : s.base
+        let amp: CGFloat = charging && !calm ? 1.4 : 0
         if total > 0.002 {
-            let full = liquidPath(cup, top: y(total), amp: amp, t: t)
+            let surf = y(total)
+            let full = liquidPath(cell, top: surf, amp: amp, t: t)
+            let lower = s.stage > 0 ? liquidPath(cell, top: y(firstLine), amp: 0, t: t) : full
+            inner.fill(lower, with: glow(chargeColor(s, stage: 0), from: y(firstLine), to: cell.maxY))
             if s.stage > 0 {
-                inner.fill(liquidPath(cup, top: y(coffee), amp: 0, t: t), with: .color(liquidColor(s, stage: 0)))
-                var milkLayer = inner
-                milkLayer.clip(to: Path(CGRect(x: cup.minX - 4, y: cup.minY - 4, width: cup.width + 8, height: y(coffee) - cup.minY + 4)))
-                milkLayer.fill(full, with: .color(milk))
-            } else {
-                inner.fill(full, with: .color(liquid))
+                var upper = inner
+                upper.clip(to: Path(CGRect(x: cell.minX - 4, y: cell.minY - 4, width: cell.width + 8, height: y(firstLine) - cell.minY + 4)))
+                upper.fill(full, with: glow(boost, from: surf, to: y(firstLine)))
             }
-            inner.stroke(surfacePath(cup, top: y(total), amp: amp, t: t),
-                         with: .color(s.stage > 0 ? milkSurface : crema), lineWidth: 2)
+            // A soft halo where the charge meets the empty part of the cell. A gradient, not a blur.
+            let halo = Gradient(colors: [energy.lit.opacity(0.55), energy.opacity(0)])
+            inner.fill(Path(ellipseIn: CGRect(x: cell.minX - 6, y: surf - 9, width: cell.width + 12, height: 18)),
+                       with: .radialGradient(halo, center: CGPoint(x: cell.midX, y: surf), startRadius: 0, endRadius: cell.width * 0.6))
+            inner.stroke(surfacePath(cell, top: surf, amp: amp, t: t), with: .color(Color.white.opacity(0.85)), lineWidth: 2)
         }
 
         if s.result == nil {
@@ -369,16 +388,16 @@ struct PourOverView: View {
                 let active = k == s.stage && t >= s.stageStart - 0.3
                 let yHi = y(st.hi), yLo = y(st.lo)
                 if active {
-                    inner.fill(Path(CGRect(x: cup.minX, y: yHi, width: cup.width, height: yLo - yHi)), with: .color(band.opacity(0.22)))
+                    inner.fill(Path(CGRect(x: cell.minX, y: yHi, width: cell.width, height: yLo - yHi)), with: .color(band.opacity(0.22)))
                     for yy in [yHi, yLo] {
                         var line = Path()
-                        line.move(to: CGPoint(x: cup.minX, y: yy))
-                        line.addLine(to: CGPoint(x: cup.maxX, y: yy))
+                        line.move(to: CGPoint(x: cell.minX, y: yy))
+                        line.addLine(to: CGPoint(x: cell.maxX, y: yy))
                         inner.stroke(line, with: .color(band), style: StrokeStyle(lineWidth: 1.5, dash: [5, 3]))
                     }
                 }
                 var brackets = Path()
-                for (x, d) in [(cup.maxX + 6, CGFloat(-5)), (cup.minX - 6, CGFloat(5))] {
+                for (x, d) in [(cell.maxX + 6, CGFloat(-5)), (cell.minX - 6, CGFloat(5))] {
                     brackets.move(to: CGPoint(x: x + d, y: yHi))
                     brackets.addLine(to: CGPoint(x: x, y: yHi))
                     brackets.addLine(to: CGPoint(x: x, y: yLo))
@@ -386,92 +405,85 @@ struct PourOverView: View {
                 }
                 layer.stroke(brackets, with: .color(band.opacity(active ? 1 : 0.6)),
                              style: StrokeStyle(lineWidth: active ? 3 : 2, lineCap: .round, lineJoin: .round, dash: active ? [] : [3, 3]))
-                let dot = Path(ellipseIn: CGRect(x: cup.maxX + 10, y: (yHi + yLo) / 2 - 4.5, width: 9, height: 9))
-                layer.fill(dot, with: .color(liquidColor(s, stage: k)))
+                let dot = Path(ellipseIn: CGRect(x: cell.maxX + 10, y: (yHi + yLo) / 2 - 4.5, width: 9, height: 9))
+                layer.fill(dot, with: .color(chargeColor(s, stage: k)))
                 layer.stroke(dot, with: .color(Color.primary.opacity(0.5)), lineWidth: 1)
             }
         }
 
         if s.result == .overflow {
-            for x in [cup.minX + 2, cup.maxX - 6] {
-                layer.fill(RoundedRectangle(cornerRadius: 2).path(in: CGRect(x: x, y: cup.minY - 2, width: 4, height: cup.height * 0.35)),
-                           with: .color(liquid))
+            // Overload: sparks jump off the top of the cell.
+            var sparks = Path()
+            for d in [CGFloat(-1), 0, 1] {
+                let x0: CGFloat = cell.midX + d * cell.width * 0.32
+                sparks.move(to: CGPoint(x: x0, y: cell.minY))
+                sparks.addLine(to: CGPoint(x: x0 + d * 4 + 4, y: cell.minY - 7))
+                sparks.addLine(to: CGPoint(x: x0 + d * 6 - 3, y: cell.minY - 12))
+                sparks.addLine(to: CGPoint(x: x0 + d * 9 + 2, y: cell.minY - 20))
             }
+            layer.stroke(sparks, with: .color(energy.lit), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
         }
-        layer.stroke(glass, with: .color(Color.primary.opacity(0.5)), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+        layer.stroke(tube, with: .color(Color.primary.opacity(0.5)), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
 
         if let result = s.result {
-            if result == .served {
-                let rise = CGFloat(t - s.resultAt) * 30
-                var steam = Path()
-                for dx in [-cupW * 0.15, cupW * 0.15] {
-                    steam.move(to: CGPoint(x: cup.midX + dx, y: cup.minY - 6 - rise))
-                    for k in 1...8 {
-                        let yy = cup.minY - 6 - rise - CGFloat(k) * 3
-                        steam.addLine(to: CGPoint(x: cup.midX + dx + sin(CGFloat(k) * 0.9 + CGFloat(t) * 6) * 3, y: yy))
-                    }
-                }
-                layer.stroke(steam, with: .color(Color.primary.opacity(0.3)), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            if result == .served && !calm {
+                // A ring of light spreads from a sealed cell.
+                let k = CGFloat(min(max((t - s.resultAt) / 0.5, 0), 1))
+                let ring = cell.insetBy(dx: -4 - 14 * k, dy: -4 - 14 * k)
+                layer.stroke(RoundedRectangle(cornerRadius: 20).path(in: ring),
+                             with: .color(energy.opacity(0.8 * Double(1 - k))), lineWidth: 2)
             }
             var badge = layer.resolve(Image(systemName: result == .served ? "checkmark.circle.fill" : "xmark.circle.fill"))
             badge.shading = .color(result == .served ? Theme.good : Theme.bad)
-            let side = min(34, cupW * 0.4)
-            layer.draw(badge, in: CGRect(x: cup.midX - side / 2, y: cup.midY - side / 2, width: side, height: side))
+            let side = min(34, cellW * 0.4)
+            layer.draw(badge, in: CGRect(x: cell.midX - side / 2, y: cell.midY - side / 2, width: side, height: side))
         }
     }
 
-    private static func drawDripper(in r: CGRect, tint: Color, ctx: inout GraphicsContext) {
-        var cone = Path()
-        cone.move(to: CGPoint(x: r.midX - r.width * 0.45, y: r.minY + 6))
-        cone.addLine(to: CGPoint(x: r.midX + r.width * 0.45, y: r.minY + 6))
-        cone.addLine(to: CGPoint(x: r.midX + r.width * 0.12, y: r.maxY - 8))
-        cone.addLine(to: CGPoint(x: r.midX - r.width * 0.12, y: r.maxY - 8))
-        cone.closeSubpath()
-        let rim = RoundedRectangle(cornerRadius: 3).path(in: CGRect(x: r.minX, y: r.minY, width: r.width, height: 7))
-        let stand = RoundedRectangle(cornerRadius: 2).path(in: CGRect(x: r.midX - r.width * 0.25, y: r.maxY - 8, width: r.width * 0.5, height: 5))
-        let spout = Path(CGRect(x: r.midX - 3, y: r.maxY - 3, width: 6, height: 3))
-        var ribs = Path()
-        for f in [-0.2, 0.2] {
-            ribs.move(to: CGPoint(x: r.midX + r.width * CGFloat(f), y: r.minY + 10))
-            ribs.addLine(to: CGPoint(x: r.midX + r.width * CGFloat(f) * 0.35, y: r.maxY - 11))
+    /// The emitter above each cell: an orb in a ring, with a halo while it feeds the cell.
+    private static func drawNode(in r: CGRect, tint: Color, live: Bool, ctx: inout GraphicsContext) {
+        let center = CGPoint(x: r.midX, y: r.midY)
+        if live {
+            let halo = r.insetBy(dx: -r.width * 0.35, dy: -r.height * 0.35)
+            let fade = Gradient(colors: [tint.opacity(0.45), tint.opacity(0)])
+            ctx.fill(Path(ellipseIn: halo), with: .radialGradient(fade, center: center, startRadius: r.width * 0.3, endRadius: halo.width / 2))
         }
-        let edge = Color.primary.opacity(0.45)
-        for part in [cone, rim, stand, spout] {
-            ctx.fill(part, with: .color(Color.primary.opacity(0.08)))
-            ctx.fill(part, with: .color(tint.opacity(0.4)))
-            ctx.stroke(part, with: .color(edge), lineWidth: 1.5)
-        }
-        ctx.stroke(ribs, with: .color(Color.primary.opacity(0.25)), lineWidth: 1)
+        let orb = Path(ellipseIn: r)
+        let light = CGPoint(x: r.midX - r.width * 0.15, y: r.midY - r.height * 0.15)
+        ctx.fill(orb, with: .color(Color.primary.opacity(0.08)))
+        ctx.fill(orb, with: .radialGradient(Gradient(colors: [tint.lit, tint.deep]), center: light, startRadius: 0, endRadius: r.width * 0.7))
+        ctx.stroke(orb, with: .color(Color.primary.opacity(0.45)), lineWidth: 1.5)
+        ctx.stroke(Path(ellipseIn: r.insetBy(dx: r.width * 0.28, dy: r.height * 0.28)), with: .color(Color.white.opacity(0.7)), lineWidth: 1.5)
     }
 
-    /// Slightly tapered glass, open at the top.
-    private static func cupPath(_ r: CGRect) -> Path {
-        let inset = r.width * 0.1, c: CGFloat = 8
+    /// Straight-walled cell with a rounded floor, open at the top where the charge comes in.
+    private static func tubePath(_ r: CGRect) -> Path {
+        let c: CGFloat = min(r.width * 0.3, 18)
         var p = Path()
         p.move(to: CGPoint(x: r.minX, y: r.minY))
-        p.addLine(to: CGPoint(x: r.minX + inset, y: r.maxY - c))
-        p.addQuadCurve(to: CGPoint(x: r.minX + inset + c, y: r.maxY), control: CGPoint(x: r.minX + inset, y: r.maxY))
-        p.addLine(to: CGPoint(x: r.maxX - inset - c, y: r.maxY))
-        p.addQuadCurve(to: CGPoint(x: r.maxX - inset, y: r.maxY - c), control: CGPoint(x: r.maxX - inset, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.minX, y: r.maxY - c))
+        p.addQuadCurve(to: CGPoint(x: r.minX + c, y: r.maxY), control: CGPoint(x: r.minX, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.maxX - c, y: r.maxY))
+        p.addQuadCurve(to: CGPoint(x: r.maxX, y: r.maxY - c), control: CGPoint(x: r.maxX, y: r.maxY))
         p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
         return p
     }
 
-    private static func surfacePath(_ cup: CGRect, top: CGFloat, amp: CGFloat, t: Double) -> Path {
+    private static func surfacePath(_ cell: CGRect, top: CGFloat, amp: CGFloat, t: Double) -> Path {
         var p = Path()
         let steps = 12
         for k in 0...steps {
-            let x = cup.minX - 2 + (cup.width + 4) * CGFloat(k) / CGFloat(steps)
+            let x = cell.minX - 2 + (cell.width + 4) * CGFloat(k) / CGFloat(steps)
             let pt = CGPoint(x: x, y: top + amp * sin(CGFloat(k) * 1.1 + CGFloat(t) * 10))
             if k == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
         }
         return p
     }
 
-    private static func liquidPath(_ cup: CGRect, top: CGFloat, amp: CGFloat, t: Double) -> Path {
-        var p = surfacePath(cup, top: top, amp: amp, t: t)
-        p.addLine(to: CGPoint(x: cup.maxX + 2, y: cup.maxY + 2))
-        p.addLine(to: CGPoint(x: cup.minX - 2, y: cup.maxY + 2))
+    private static func liquidPath(_ cell: CGRect, top: CGFloat, amp: CGFloat, t: Double) -> Path {
+        var p = surfacePath(cell, top: top, amp: amp, t: t)
+        p.addLine(to: CGPoint(x: cell.maxX + 2, y: cell.maxY + 2))
+        p.addLine(to: CGPoint(x: cell.minX - 2, y: cell.maxY + 2))
         p.closeSubpath()
         return p
     }

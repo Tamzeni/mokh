@@ -126,7 +126,7 @@ struct TwinCheckView: View {
 
     private func deal() {
         let n = logic.next(level: session.level, using: &rng)
-        withAnimation(.spring(duration: 0.18, bounce: 0.35)) {
+        withAnimation(Theme.motion(.spring(duration: 0.18, bounce: 0.35))) {
             card = n.card
             isSame = n.isSame
             cardID += 1

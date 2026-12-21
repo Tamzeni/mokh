@@ -276,7 +276,7 @@ struct StatsView: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 6) {
                 ForEach(snap.areas) { row in
                     HStack(spacing: 4) {
-                        Image(systemName: row.area.symbol).font(.system(size: 10, weight: .bold)).foregroundStyle(row.area.color)
+                        Image(systemName: row.area.symbol).font(.system(size: 10, weight: .bold)).foregroundStyle(row.area.ink)
                         Text(row.area.title).font(Theme.text(.caption, .medium)).lineLimit(1).minimumScaleFactor(0.75)
                     }
                 }
@@ -468,7 +468,7 @@ struct StatsView: View {
                         Text(note(row)).font(Theme.text(.caption)).foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 4)
-                    Sparkline(values: row.spark, color: row.area.color).frame(width: 60, height: 22)
+                    Sparkline(values: row.spark, color: row.area.ink).frame(width: 60, height: 22)
                     Text(row.index.map { "\(Int($0.rounded()))" } ?? "-")
                         .font(Theme.number(20))
                         .frame(minWidth: 44, alignment: .trailing)
@@ -558,10 +558,10 @@ struct StatsView: View {
     private func gameTile(_ row: StatsSnapshot.GameRow) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Image(systemName: row.game.symbol).font(.system(size: 12, weight: .bold)).foregroundStyle(row.game.area.color)
+                Image(systemName: row.game.symbol).font(.system(size: 12, weight: .bold)).foregroundStyle(row.game.area.ink)
                 Text(row.game.name).font(Theme.text(.subheadline, .bold)).lineLimit(1).minimumScaleFactor(0.8)
             }
-            Sparkline(values: row.spark, color: row.game.area.color).frame(height: 28)
+            Sparkline(values: row.spark, color: row.game.area.ink).frame(height: 28)
             HStack {
                 Text(row.index.map { "\(Int($0.rounded()))" } ?? "-").font(Theme.number(20))
                 Spacer(minLength: 4)
@@ -611,7 +611,7 @@ struct GameStatsView: View {
                         Chart(Array(levels.enumerated()), id: \.offset) { i, level in
                             LineMark(x: .value("Round", i + 1), y: .value("Level", level))
                                 .interpolationMethod(.stepEnd)
-                                .foregroundStyle(game.area.color)
+                                .foregroundStyle(game.area.ink)
                         }
                         .chartYScale(domain: 1...GameSession.maxLevel)
                         .frame(height: 140)

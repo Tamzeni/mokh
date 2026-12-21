@@ -2,8 +2,12 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
-## Unreleased
+## 1.2.0 - 2026-12-21
 
+- Licence changed from GPL-3.0 to MIT.
+- About screen: version, a plain statement of what happens to your data, privacy policy, support and
+  source links, and the licence notices for Mokh, Vortex, Pow and the Rubik font.
+- Privacy manifest (`PrivacyInfo.xcprivacy`): no tracking, no data collected, UserDefaults declared.
 - Home screen: one horizontal carousel of games per area instead of a two-column grid.
 - Stats: each game shows its level, with a level-over-time chart; accuracy is no longer a headline number.
 - Stats: figures are computed once per new round instead of on every redraw, and cards scroll more cheaply.
@@ -12,6 +16,13 @@ Versions follow [semantic versioning](https://semver.org).
   "Worth knowing" insights, a trend chart fitted to your data, area trend lines, an activity grid and a
   carousel of recently played games.
 - "Index" is now called "rating" throughout.
+- Every game has a new name, tagline and how-to text; screens are reworded ("Play", "Daily run", "Highlights",
+  "Warm-up"), and results headlines react to the round.
+- Ranks per game level, a player title and twelve badges, all worked out from your stored rounds.
+- Fill Line and Signal Boss have new settings of their own (energy cells; pulses and gates). Rules unchanged.
+- Accessibility: decorative motion respects Reduce Motion, area-coloured text meets contrast in light mode,
+  how-to, pause and results text follows the system text size (capped at AX2).
+- Pow is pinned to its tagged 1.0.6 release.
 - Home redesign: a "today's session" card that plays three games from your least-played areas back to back,
   the week's streak dots, and level progress on every game card.
 - Typeface: Rubik (SIL OFL 1.1) across the app. Text outside the game boards follows the system text size.

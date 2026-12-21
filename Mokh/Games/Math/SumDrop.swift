@@ -212,7 +212,7 @@ struct SumDropView: View {
         }
         guard let v = Int(entry) else { return }
         if let hit = blocks.first(where: { $0.problem.answer == v }) {
-            withAnimation(.snappy(duration: 0.18)) { blocks.removeAll { $0.id == hit.id } }
+            withAnimation(Theme.motion(.snappy(duration: 0.18))) { blocks.removeAll { $0.id == hit.id } }
             entry = ""
             session.correct()
         } else if let longest = blocks.map({ String($0.problem.answer).count }).max(), entry.count >= longest {
@@ -228,7 +228,7 @@ struct SumDropView: View {
             let t = session.elapsed
             let landed = blocks.filter { t - $0.spawn >= $0.fall }
             for b in landed {
-                withAnimation(.snappy(duration: 0.18)) { blocks.removeAll { $0.id == b.id } }
+                withAnimation(Theme.motion(.snappy(duration: 0.18))) { blocks.removeAll { $0.id == b.id } }
                 session.wrong()
             }
             // A half-typed answer for a landed block must not run on into the next one.
@@ -251,7 +251,7 @@ struct SumDropView: View {
         let lane = (0..<Self.lanes).filter { $0 != lastLane }.randomElement(using: &rng)!
         lastLane = lane
         nextID += 1
-        withAnimation(.snappy(duration: 0.18)) {
+        withAnimation(Theme.motion(.snappy(duration: 0.18))) {
             blocks.append(Block(id: nextID, problem: p, lane: lane, spawn: t, fall: SumDropLogic.fallSeconds(level: level)))
         }
         return true
@@ -281,8 +281,10 @@ private final class SmoothClock {
 private struct SumDropShake: ViewModifier {
     let trigger: Int
     func body(content: Content) -> some View {
-        content.keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { view, x in
-            view.offset(x: x)
+        // Under Reduce Motion a miss still flashes and buzzes; it just does not shake.
+        let still = Theme.reduceMotion
+        return content.keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { view, x in
+            view.offset(x: still ? 0 : x)
         } keyframes: { _ in
             KeyframeTrack {
                 LinearKeyframe(-7, duration: 0.04)

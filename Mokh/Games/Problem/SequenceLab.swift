@@ -169,7 +169,7 @@ struct SequenceLabView: View {
             Spacer()
             Text("What comes next?")
                 .font(Theme.body(16).weight(.bold))
-                .foregroundStyle(accent)
+                .foregroundStyle(GameInfo.sequenceLab.area.ink)
                 .padding(.horizontal, 14).padding(.vertical, 6)
                 .background(accent.opacity(0.14), in: Capsule())
             if let puzzle {
@@ -187,7 +187,7 @@ struct SequenceLabView: View {
                         .buttonStyle(ChoiceButtonStyle(tint: tint(i, puzzle)))
                         .opacity(reveal == nil || reveal == i ? 1 : 0.35)
                         .scaleEffect(reveal == i ? 1.04 : 1)
-                        .animation(.snappy(duration: 0.15), value: reveal)
+                        .animation(Theme.motion(.snappy(duration: 0.15)), value: reveal)
                         .accessibilityIdentifier("option.\(i)")
                     }
                 }
@@ -236,7 +236,7 @@ struct SequenceLabView: View {
 
     private func deal() {
         let p = SequenceLabLogic.puzzle(level: session.level, using: &rng)
-        withAnimation(.snappy(duration: 0.18)) {
+        withAnimation(Theme.motion(.snappy(duration: 0.18))) {
             puzzle = p
             reveal = nil
             puzzleID += 1
@@ -260,8 +260,10 @@ struct SequenceLabView: View {
 private struct SequenceLabShake: ViewModifier {
     let trigger: Int
     func body(content: Content) -> some View {
-        content.keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { view, x in
-            view.offset(x: x)
+        // Under Reduce Motion a miss still flashes and buzzes; it just does not shake.
+        let still = Theme.reduceMotion
+        return content.keyframeAnimator(initialValue: CGFloat(0), trigger: trigger) { view, x in
+            view.offset(x: still ? 0 : x)
         } keyframes: { _ in
             KeyframeTrack {
                 LinearKeyframe(-7, duration: 0.04)
