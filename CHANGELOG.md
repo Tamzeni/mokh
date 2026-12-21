@@ -7,6 +7,7 @@ Versions follow [semantic versioning](https://semver.org).
 - Home screen: one horizontal carousel of games per area instead of a two-column grid.
 - Stats: each game shows its level, with a level-over-time chart; accuracy is no longer a headline number.
 - Stats: figures are computed once per new round instead of on every redraw, and cards scroll more cheaply.
+- New app icon: a brain in six colour panels, one per training area.
 
 ## 1.1.0 - 2026-12-21
 
