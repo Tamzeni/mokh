@@ -82,9 +82,10 @@ struct CardModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(16)
-            .background(Theme.card, in: Theme.shape)
+            // The shadow sits on the background shape only: on the whole card it made the
+            // text and charts inside render offscreen on every scroll frame.
+            .background(Theme.shape.fill(Theme.card).shadow(color: .black.opacity(0.07), radius: 10, y: 4))
             .overlay(Theme.shape.strokeBorder(Color.primary.opacity(0.06), lineWidth: 1))
-            .shadow(color: .black.opacity(0.07), radius: 10, y: 4)
     }
 }
 

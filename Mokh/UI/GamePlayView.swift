@@ -433,7 +433,14 @@ struct ResultsView: View {
 
 /// A burst of confetti for a new best.
 struct Confetti: View {
+    /// The particle view redraws every frame while mounted, so it is removed once the burst has fallen.
+    @State private var finished = false
+
     var body: some View {
+        if !finished { burst }
+    }
+
+    private var burst: some View {
         VortexViewReader { proxy in
             VortexView(.confetti) {
                 Rectangle().fill(.white).frame(width: 16, height: 16).tag("square")
@@ -441,6 +448,7 @@ struct Confetti: View {
             }
             .ignoresSafeArea()
             .onAppear { proxy.burst() }
+            .task { try? await Task.sleep(for: .seconds(4.5)); finished = true }
         }
     }
 }
