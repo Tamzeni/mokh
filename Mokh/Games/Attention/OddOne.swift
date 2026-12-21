@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let oddOne = GameInfo(
         id: "oddOne",
-        name: "Odd One",
+        name: "Misfit",
         area: .attention,
-        tagline: "Spot the one that does not belong.",
+        tagline: "Spot the one that does not fit.",
         symbol: "magnifyingglass",
         howTo: [
             HowToStep(symbol: "square.grid.3x3.fill", title: "Scan the field",
-                      text: "A field of look-alike items appears. Exactly one of them is different."),
-            HowToStep(symbol: "hand.tap.fill", title: "Tap the odd one",
-                      text: "Tap it as fast as you can. A wrong tap shows you where it was."),
+                      text: "A crowd of look-alikes appears. Exactly one is different."),
+            HowToStep(symbol: "hand.tap.fill", title: "Tap the misfit",
+                      text: "Tap it fast. Miss, and it shows you where it was hiding."),
             HowToStep(symbol: "paintpalette.fill", title: "It gets subtle",
-                      text: "Higher levels bring more items and smaller differences: a turn, a slight colour shift, or a mix of shapes and colours."),
+                      text: "Later: more items and smaller differences, like a slight turn, a shade of colour, or a mix of shapes and colours."),
         ],
         refScore: 3100, // ~48 trials of ~1.25 s, ~44 correct at a mean level of ~7: 44 x 7 x 10
         makeView: { AnyView(OddOneView(session: $0)) }
@@ -127,7 +127,7 @@ struct OddOneView: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            Text("Tap the one that is different")
+            Text("Tap the misfit")
                 .font(Theme.body())
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 16)

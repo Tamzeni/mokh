@@ -7,17 +7,17 @@ import SwiftUI
 extension GameInfo {
     static let twinCheck = GameInfo(
         id: "twinCheck",
-        name: "Twin Check",
+        name: "Same Again",
         area: .speed,
-        tagline: "Is this card the same as the last one?",
+        tagline: "Same card as last time? Fling it.",
         symbol: "rectangle.on.rectangle",
         howTo: [
             HowToStep(symbol: "rectangle.on.rectangle", title: "Watch the cards",
-                      text: "Cards appear one after another. Keep the last card in mind."),
+                      text: "Cards arrive one after another. Keep the last one in mind."),
             HowToStep(symbol: "hand.draw.fill", title: "Same or different?",
-                      text: "Fling the card right if it matches the one just before it in shape and colour. Otherwise fling it left."),
+                      text: "Fling right if it matches the card just before it in shape and colour. Otherwise fling left."),
             HowToStep(symbol: "bolt.fill", title: "Be quick",
-                      text: "You have 60 seconds. Higher levels add more shapes and colours, and near-twins that differ in only one way."),
+                      text: "You have 60 seconds. Later: more shapes and colours, and near-twins that differ in just one way."),
         ],
         refScore: 4200,
         makeView: { AnyView(TwinCheckView(session: $0)) }

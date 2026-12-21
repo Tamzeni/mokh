@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let holdFire = GameInfo(
         id: "holdFire",
-        name: "Hold Fire",
+        name: "Hair Trigger",
         area: .attention,
-        tagline: "Tap fast, but not on everything.",
+        tagline: "Tap fast. Hold fire on the exceptions.",
         symbol: "hand.raised.fill",
         howTo: [
             HowToStep(symbol: "hand.tap.fill", title: "Tap to fire",
-                      text: "Shapes appear one at a time. Tap anywhere before each one disappears."),
+                      text: "Shapes pop up one at a time. Tap anywhere before each one vanishes."),
             HowToStep(symbol: "hand.raised.fill", title: "Hold on the exception",
-                      text: "The rule at the top names the items to let pass. Do nothing when one of those shows up."),
+                      text: "The rule at the top names what to let pass. When one shows up, do nothing."),
             HowToStep(symbol: "arrow.triangle.2.circlepath", title: "Watch the rule",
-                      text: "Higher levels are quicker, use look-alikes and two-part rules, and the rule can change. A new rule is announced at the top."),
+                      text: "It speeds up, throws in look-alikes and two-part rules, and the rule can switch. A new rule shows at the top."),
         ],
         refScore: 7600, // ~83 trials of ~0.72 s, ~76 correct at a mean level of ~10: 76 x 10 x 10
         makeView: { AnyView(HoldFireView(session: $0)) }

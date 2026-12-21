@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let sequenceLab = GameInfo(
         id: "sequenceLab",
-        name: "Sequence Lab",
+        name: "Next in Line",
         area: .problem,
-        tagline: "Find the number that comes next.",
+        tagline: "Spot the rule, pick the next number.",
         symbol: "chart.line.uptrend.xyaxis",
         howTo: [
             HowToStep(symbol: "list.number", title: "Read the row",
-                      text: "A row of numbers follows a hidden rule. The last number is missing."),
+                      text: "A row of numbers follows a hidden rule. The last one is missing."),
             HowToStep(symbol: "questionmark.circle.fill", title: "Pick what comes next",
-                      text: "Work out the rule and tap the number that continues it."),
+                      text: "Crack the rule and tap the number that continues it."),
             HowToStep(symbol: "function", title: "Rules get trickier",
-                      text: "Adding and multiplying come first. Later rows alternate, grow, square or mix two rows into one."),
+                      text: "Adding and multiplying come first. Later rows alternate, grow, square or weave two rows into one."),
         ],
         // ~19 puzzles: 9 at ~2.5 s (L1-3) + 6 at ~3 s (L4-5) + 4 at ~4.5 s (L6-7) = 58.5 s; (3 x (1+...+6) + 7) x 30 = 2100
         refScore: 2100,

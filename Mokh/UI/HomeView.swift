@@ -91,7 +91,7 @@ struct HomeView: View {
     }
 }
 
-/// Today's session at the top of the Train tab: three games from the least-played areas.
+/// The daily run at the top of the Play tab: three games from the least-played areas.
 struct SessionCard: View {
     let plays: [Play]
     let levels: [String: Int]
@@ -104,20 +104,20 @@ struct SessionCard: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("TODAY'S SESSION").font(Theme.text(.caption2, .heavy)).tracking(1.2).opacity(0.85)
-                    Text("\(picks.count) games, a few minutes").font(Theme.title(22))
+                    Text("DAILY RUN").font(Theme.text(.caption2, .heavy)).tracking(1.2).opacity(0.85)
+                    Text("\(picks.count) rounds, back to back").font(Theme.title(22))
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(plays.isEmpty ? "A quick mix to get your first index." : "Picked from the areas you played least this week.")
+                    Text(plays.isEmpty ? "A quick mix to set your first rating." : "Drawn from the areas you played least this week.")
                         .font(Theme.text(.subheadline)).opacity(0.9)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 12)
                 VStack(alignment: .trailing, spacing: 0) {
                     Text(index.map { "\(Int($0.rounded()))" } ?? "-").font(Theme.number(30))
-                    Text("INDEX").font(Theme.text(.caption2, .heavy)).tracking(0.8).opacity(0.85)
+                    Text("RATING").font(Theme.text(.caption2, .heavy)).tracking(0.8).opacity(0.85)
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(index.map { "Mokh index \(Int($0.rounded()))" } ?? "No index yet")
+                .accessibilityLabel(index.map { "Mokh rating \(Int($0.rounded()))" } ?? "No rating yet")
             }
             HStack(spacing: 8) {
                 ForEach(picks) { game in
@@ -134,7 +134,7 @@ struct SessionCard: View {
                 }
             }
             Button { start(picks) } label: {
-                Text("Start session")
+                Text("Start run")
                     .font(Theme.title(17))
                     .foregroundStyle(Color.accentColor.deep)
                     .frame(maxWidth: .infinity, minHeight: 50)
@@ -143,7 +143,7 @@ struct SessionCard: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("home.session.start")
             HStack {
-                Text(streak > 0 ? "\(streak) day streak" : "Play today to start a streak").font(Theme.text(.footnote, .semibold))
+                Text(streak > 0 ? "\(streak)-day streak" : "One round today starts a streak").font(Theme.text(.footnote, .semibold))
                 Spacer()
                 week
             }

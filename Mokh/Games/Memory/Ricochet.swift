@@ -6,17 +6,17 @@ import SwiftUI
 extension GameInfo {
     static let ricochet = GameInfo(
         id: "ricochet",
-        name: "Ricochet",
+        name: "Blind Bounce",
         area: .memory,
-        tagline: "Remember the walls, then find where the ball rolls out.",
+        tagline: "Learn the walls. Call where the ball exits.",
         symbol: "arrow.turn.down.right",
         howTo: [
-            HowToStep(symbol: "square.grid.3x3", title: "Remember the walls",
-                      text: "Short angled walls appear on the board for a moment, then they hide."),
+            HowToStep(symbol: "square.grid.3x3", title: "Learn the walls",
+                      text: "Short angled walls flash up on the board, then hide."),
             HowToStep(symbol: "arrow.turn.down.right", title: "Follow the ball",
-                      text: "A ball rolls in from the arrow. It goes straight and turns a corner every time it bounces off a wall."),
+                      text: "A ball rolls in from the arrow. It runs straight and turns a corner every time it bounces off a wall."),
             HowToStep(symbol: "hand.tap.fill", title: "Tap the exit",
-                      text: "Tap the edge spot where the ball rolls out. Higher levels bring more walls, bigger boards and a shorter look."),
+                      text: "Tap the edge spot where the ball rolls out. Later: more walls, bigger boards and a shorter look."),
         ],
         // ~11 trials of ~5.3 s, 3 per level, measured mean walls hit 1.12/1.10/1.23/2.09 at L1-L4:
         // 12*(3*1*1.12 + 3*2*1.10 + 3*3*1.23 + 2*4*2.09) = 12*37.7 = 453, minus a miss
@@ -162,7 +162,7 @@ struct RicochetView: View {
 
     private var prompt: String {
         switch stage {
-        case .memorise: return "Remember the walls"
+        case .memorise: return "Learn the walls"
         case .predict: return "Where does the ball roll out?"
         case .reveal: return picked == trial?.exit ? "Spot on" : "It rolled out here"
         }

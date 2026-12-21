@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let centerArrow = GameInfo(
         id: "centerArrow",
-        name: "Center Arrow",
+        name: "Dead Centre",
         area: .attention,
-        tagline: "Which way does the middle arrow point?",
+        tagline: "Swipe where the middle arrow points.",
         symbol: "arrow.left.arrow.right",
         howTo: [
             HowToStep(symbol: "arrow.right", title: "Find the middle",
-                      text: "A cluster of arrows appears. Only the arrow in the very centre counts."),
+                      text: "Arrows swarm the screen. Only the one dead centre counts."),
             HowToStep(symbol: "hand.draw.fill", title: "Swipe its way",
-                      text: "Swipe anywhere on the screen the way the centre arrow points. Ignore the arrows around it."),
+                      text: "Swipe anywhere, the way the centre arrow points. Ignore the decoys around it."),
             HowToStep(symbol: "timer", title: "Beat the clock",
-                      text: "Each cluster has a time limit that shrinks as you climb. Later levels add up and down arrows (swipe up or down), bigger clusters and moving positions."),
+                      text: "The timer shrinks as you climb. Later: up and down arrows (swipe up or down), bigger swarms and shifting positions."),
         ],
         refScore: 7000, // ~75 trials of ~0.8 s, ~70 correct at a mean level of ~10: 70 x 10 x 10
         makeView: { AnyView(CenterArrowView(session: $0)) }
@@ -109,7 +109,7 @@ struct CenterArrowView: View {
                 }
                 .accessibilityIdentifier("swipe.surface")
             }
-            Text("Swipe the way the centre arrow points")
+            Text("Swipe where the centre arrow points")
                 .font(Theme.body(14))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 14)

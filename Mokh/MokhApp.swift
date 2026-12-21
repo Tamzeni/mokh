@@ -47,7 +47,7 @@ struct RootView: View {
 
     var body: some View {
         TabView {
-            Tab("Train", systemImage: "brain.head.profile") { HomeView() }
+            Tab("Play", systemImage: "brain.head.profile") { HomeView() }
             Tab("Stats", systemImage: "chart.line.uptrend.xyaxis") { StatsView() }
         }
 #if DEBUG

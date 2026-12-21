@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let sumDrop = GameInfo(
         id: "sumDrop",
-        name: "Sum Drop",
+        name: "Free Fall",
         area: .math,
-        tagline: "Solve the blocks before they land.",
+        tagline: "Solve the sums before they hit the floor.",
         symbol: "square.stack.3d.down.forward.fill",
         howTo: [
-            HowToStep(symbol: "square.stack.3d.down.forward.fill", title: "Blocks slide down",
-                      text: "Each block holds a sum: plus, minus, times or divide. Solve it before it reaches the floor."),
+            HowToStep(symbol: "square.stack.3d.down.forward.fill", title: "Blocks fall",
+                      text: "Each block carries a sum: plus, minus, times or divide. Solve it before it hits the floor."),
             HowToStep(symbol: "circle.grid.3x3.fill", title: "Type the answer",
-                      text: "Use the keypad. As soon as your number matches any block, that block pops. No need to press enter."),
+                      text: "Use the keypad. The moment your number matches any block, it pops. No enter key needed."),
             HowToStep(symbol: "exclamationmark.triangle.fill", title: "Misses",
-                      text: "A block that lands is a miss, and so is a full-length answer that matches nothing."),
+                      text: "A block that lands is a miss. So is a full-length answer that matches nothing."),
             HowToStep(symbol: "speedometer", title: "Faster and harder",
                       text: "Numbers grow to two and three digits, and the blocks speed up."),
         ],

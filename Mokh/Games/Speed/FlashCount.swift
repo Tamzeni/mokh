@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let flashCount = GameInfo(
         id: "flashCount",
-        name: "Flash Count",
+        name: "Dot Burst",
         area: .speed,
-        tagline: "How many dots flashed?",
+        tagline: "Catch the flash. Call the count.",
         symbol: "circle.grid.3x3.fill",
         howTo: [
             HowToStep(symbol: "circle.grid.3x3.fill", title: "Dots flash",
-                      text: "A few dots appear for a moment, then vanish."),
-            HowToStep(symbol: "number.circle.fill", title: "Pick the count",
+                      text: "A burst of dots appears for a moment, then vanishes."),
+            HowToStep(symbol: "number.circle.fill", title: "Call the count",
                       text: "Tap the button with the number of dots you saw."),
             HowToStep(symbol: "eye.fill", title: "Only the blue ones",
-                      text: "Higher levels show more dots for less time, and add dots in another colour. Then count only the blue dots."),
+                      text: "Later: more dots, less time, and dots in another colour. Then count only the blue ones."),
         ],
         // ~30 trials in 60 s (about 2 s each), ~25 correct at a mean level near 6: 25 x 10 x 6 = 1500
         refScore: 1500,

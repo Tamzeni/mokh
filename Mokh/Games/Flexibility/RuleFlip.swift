@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let ruleFlip = GameInfo(
         id: "ruleFlip",
-        name: "Rule Flip",
+        name: "Switch Up",
         area: .flexibility,
-        tagline: "Same number, different question.",
+        tagline: "Same number, new question. Yes or no?",
         symbol: "arrow.left.arrow.right.square.fill",
         howTo: [
             HowToStep(symbol: "number.square.fill", title: "Read the frame",
-                      text: "A number appears in a frame. The label and icon on the frame tell you which question to answer."),
+                      text: "A number lands in a frame. The frame's label and icon tell you the question."),
             HowToStep(symbol: "hand.draw.fill", title: "Yes or No",
-                      text: "Answer the question for that number: is it even, is it more than 5, and later, is it a multiple of 3? Fling the card right for Yes, left for No."),
+                      text: "Is it even? More than 5? Later, a multiple of 3? Fling the card right for Yes, left for No."),
             HowToStep(symbol: "timer", title: "Keep up",
-                      text: "The question comes in blocks at first, then flips without warning. Answer before the bar runs out."),
+                      text: "Questions come in blocks at first, then flip without warning. Answer before the bar runs out."),
         ],
         // ~44 correct at ~1.3 s each with ~4 slips or timeouts, level peaks near 10: average level ~6 -> 44 x 10 x 6 = 2640
         refScore: 2600,
