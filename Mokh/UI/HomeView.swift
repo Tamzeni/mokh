@@ -18,15 +18,20 @@ struct HomeView: View {
                             Label(area.title, systemImage: area.symbol)
                                 .font(Theme.title(20))
                                 .foregroundStyle(area.color)
-                            let games = Catalog.games(in: area)
-                            Grid(horizontalSpacing: 12, verticalSpacing: 12) {
-                                ForEach(Array(stride(from: 0, to: games.count, by: 2)), id: \.self) { i in
-                                    GridRow {
-                                        card(games[i], plays)
-                                        if i + 1 < games.count { card(games[i + 1], plays) } else { Color.clear.frame(height: 1) }
+                            // One carousel per area. Not lazy, for the same accessibility reason as above.
+                            ScrollView(.horizontal) {
+                                HStack(spacing: 12) {
+                                    ForEach(Catalog.games(in: area)) { game in
+                                        card(game, plays).frame(width: 168)
                                     }
                                 }
+                                .scrollTargetLayout()
                             }
+                            .scrollTargetBehavior(.viewAligned)
+                            .scrollIndicators(.hidden)
+                            .scrollClipDisabled()
+                            .contentMargins(.horizontal, 16, for: .scrollContent)
+                            .padding(.horizontal, -16)
                         }
                     }
                     Text("Mokh \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")

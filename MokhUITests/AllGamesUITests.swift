@@ -54,13 +54,28 @@ final class AllGamesUITests: XCTestCase {
             // Games are visited top to bottom, so only ever scroll down, in short drags that end
             // with a hold: a flick's momentum can carry a whole section past unseen.
             var drags = 0
-            while !(card.exists && card.isHittable) && drags < 60 {
-                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
-                    .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)),
-                           withVelocity: .default, thenHoldForDuration: 0.15)
+            let screen = app.windows.firstMatch.frame
+            // Judged from the frame: asking a card that is off to the side whether it is hittable fails.
+            func inView() -> Bool {
+                guard card.exists else { return false }
+                let f = card.frame
+                return f.minX >= 0 && f.maxX <= screen.width && f.midY > screen.height * 0.2 && f.midY < screen.height * 0.85
+            }
+            while !inView() && drags < 60 {
+                let y = card.exists ? card.frame.midY / screen.height : 0
+                if y > 0.2, y < 0.85, card.frame.maxX > screen.width {
+                    // Its area's row is in view but the card is off to the right: drag the carousel.
+                    app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: y))
+                        .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: y)),
+                               withVelocity: .default, thenHoldForDuration: 0.15)
+                } else {
+                    app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+                        .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)),
+                               withVelocity: .default, thenHoldForDuration: 0.15)
+                }
                 drags += 1
             }
-            XCTAssertTrue(card.isHittable, "\(id): card not reachable")
+            XCTAssertTrue(inView(), "\(id): card not reachable")
             card.tap()
 
             // First play shows the how-to pages.

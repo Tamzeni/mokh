@@ -2,6 +2,10 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+- Home screen: one horizontal carousel of games per area instead of a two-column grid.
+
 ## 1.1.0 - 2026-12-21
 
 - Confetti on a new best score and a shine on the level badge when your level goes up.
