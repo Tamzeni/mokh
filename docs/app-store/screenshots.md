@@ -11,6 +11,9 @@ Source: [Screenshot specifications](https://developer.apple.com/help/app-store-c
 | iPhone Duo, outer / inner | 1398 x 2034 / 2007 x 2853 | Not required yet: required from **April 2027** for apps built with the iOS 27.1 SDK or later | iPhone Duo simulator (not covered by `shots.sh`) |
 | Older classes (Face ID, Home button) | various | Optional, Apple scales from the larger classes | - |
 
+Mokh also supports iPad, so one **13-inch iPad** set is required too: **2064 x 2752** (portrait), from an
+iPad Pro 13-inch (M4) simulator: `SIM="<that simulator's name>" WAIT=12 ./shots.sh --store <folder>`.
+
 Rules: 1 to 10 screenshots per size, PNG or JPEG, **no alpha channel or transparency**.
 Simulator pixel sizes were read from the installed device profiles (`main-screen-width/height`).
 

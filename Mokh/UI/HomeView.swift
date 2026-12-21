@@ -9,69 +9,168 @@ struct HomeView: View {
     @State private var queue: [GameInfo] = []
     @State private var roundsAtStart = 0
 
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    /// The window's width, for the grid's column count in the regular layout.
+    @State private var width: CGFloat = 0
+
+    // Regular width layout: a centred column with a grid of cards per area.
+    private let maxContent: CGFloat = 1100
+    private let sidePadding: CGFloat = 40
+    private let gridSpacing: CGFloat = 16
+    private let minCardWidth: CGFloat = 190
+
     var body: some View {
         let plays = records.map(\.play)
         let levels = Dictionary(grouping: plays, by: \.gameID).mapValues { Stats.level(for: $0) }
+        let regular: Bool = sizeClass == .regular
         NavigationStack {
             ScrollView {
-                // Not lazy: 27 cards are cheap, and lazily created rows went missing from the
-                // accessibility tree after scrolling (VoiceOver and UI tests could not reach them).
-                VStack(alignment: .leading, spacing: 24) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)).uppercased())
-                            .font(Theme.text(.caption, .semibold)).tracking(1.2).foregroundStyle(.secondary)
-                        Text("Mokh").font(Theme.text(.largeTitle, .heavy)).accessibilityAddTraits(.isHeader)
-                    }
-                    SessionCard(plays: plays, levels: levels) { picks in
-                        queue = Array(picks.dropFirst())
-                        roundsAtStart = records.count
-                        playing = picks.first
-                    }
-                    ForEach(Area.allCases) { area in
-                        let games = Catalog.games(in: area)
-                        VStack(alignment: .leading, spacing: 12) {
-                            HStack(alignment: .firstTextBaseline) {
-                                Label(area.title, systemImage: area.symbol)
-                                    .font(Theme.title(20))
-                                    .foregroundStyle(area.ink)
-                                Spacer()
-                                Text((Stats.areaIndex(area, in: plays).map { "\(Int($0.rounded())) · " } ?? "") + "\(games.count) games")
-                                    .font(Theme.text(.footnote)).foregroundStyle(.secondary)
-                            }
-                            // One carousel per area. Not lazy, for the same accessibility reason as above.
-                            ScrollView(.horizontal) {
-                                HStack(spacing: 12) {
-                                    ForEach(games) { game in
-                                        card(game, level: levels[game.id]).frame(width: 168)
-                                    }
-                                }
-                                .scrollTargetLayout()
-                            }
-                            .scrollTargetBehavior(.viewAligned)
-                            .scrollIndicators(.hidden)
-                            .scrollClipDisabled()
-                            .contentMargins(.horizontal, 16, for: .scrollContent)
-                            .padding(.horizontal, -16)
-                        }
-                    }
-                    Button { showAbout = true } label: {
-                        Label("About Mokh \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")", systemImage: "info.circle")
-                            .font(Theme.text(.footnote))
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .accessibilityIdentifier("home.version")
+                if regular {
+                    regularContent(plays: plays, levels: levels)
+                } else {
+                    compactContent(plays: plays, levels: levels)
                 }
-                .padding(16)
             }
+            .onGeometryChange(for: CGFloat.self) { proxy in proxy.size.width } action: { newWidth in width = newWidth }
             .background(Backdrop())
             .toolbar(.hidden, for: .navigationBar)
         }
         .sheet(isPresented: $showAbout) { NavigationStack { AboutView() } }
-        .onAppear { if let id = Launch.openGame, playing == nil { playing = Catalog.game(id: id) } }
-        .fullScreenCover(item: $playing, onDismiss: nextInSession) { game in
-            GamePlayView(game: game)
+        .onAppear {
+            guard playing == nil else { return }
+            if let id = Launch.openGame { playing = Catalog.game(id: id) }
+            let queued: [GameInfo] = Launch.queue.compactMap { Catalog.game(id: $0) }
+            if let first = queued.first, queue.isEmpty, records.isEmpty {
+                queue = Array(queued.dropFirst())
+                roundsAtStart = records.count
+                playing = first
+            }
         }
+        .fullScreenCover(item: $playing, onDismiss: nextInSession) { game in
+            GamePlayView(game: game).clearWindowControls()
+        }
+    }
+
+    /// iPhone and narrow windows: one column, a horizontal carousel per area.
+    private func compactContent(plays: [Play], levels: [String: Int]) -> some View {
+        // Not lazy: 27 cards are cheap, and lazily created rows went missing from the
+        // accessibility tree after scrolling (VoiceOver and UI tests could not reach them).
+        VStack(alignment: .leading, spacing: 24) {
+            header
+            sessionCard(plays: plays, levels: levels, wide: false)
+            ForEach(Area.allCases) { area in
+                let games = Catalog.games(in: area)
+                VStack(alignment: .leading, spacing: 12) {
+                    areaHeader(area, games: games, plays: plays)
+                    // One carousel per area. Not lazy, for the same accessibility reason as above.
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 12) {
+                            ForEach(games) { game in
+                                card(game, level: levels[game.id]).frame(width: 168)
+                            }
+                        }
+                        .scrollTargetLayout()
+                    }
+                    .scrollTargetBehavior(.viewAligned)
+                    .scrollIndicators(.hidden)
+                    .scrollClipDisabled()
+                    .contentMargins(.horizontal, 16, for: .scrollContent)
+                    .padding(.horizontal, -16)
+                }
+            }
+            aboutButton
+        }
+        .padding(16)
+    }
+
+    /// iPad and other regular width windows: a centred column, each area's games in a grid.
+    private func regularContent(plays: [Play], levels: [String: Int]) -> some View {
+        let available: CGFloat = min(maxContent, width - 2 * sidePadding)
+        let fit: Int = Int((available + gridSpacing) / (minCardWidth + gridSpacing))
+        let columns: Int = max(1, fit)
+        return VStack(alignment: .leading, spacing: 28) {
+            header
+            sessionCard(plays: plays, levels: levels, wide: true)
+            ForEach(Area.allCases) { area in
+                let games: [GameInfo] = Catalog.games(in: area)
+                let rows: [[GameInfo]] = chunked(games, by: columns)
+                VStack(alignment: .leading, spacing: 14) {
+                    areaHeader(area, games: games, plays: plays)
+                    // Rows of HStacks, not a LazyVGrid, for the accessibility reason above.
+                    VStack(alignment: .leading, spacing: gridSpacing) {
+                        ForEach(0..<rows.count, id: \.self) { r in
+                            gridRow(rows[r], columns: columns, levels: levels)
+                        }
+                    }
+                }
+            }
+            aboutButton
+        }
+        .frame(maxWidth: maxContent)
+        .padding(.horizontal, sidePadding)
+        .padding(.vertical, 24)
+        .frame(maxWidth: .infinity)
+    }
+
+    private func gridRow(_ row: [GameInfo], columns: Int, levels: [String: Int]) -> some View {
+        let empty: Int = max(0, columns - row.count)
+        return HStack(alignment: .top, spacing: gridSpacing) {
+            ForEach(row) { game in
+                card(game, level: levels[game.id]).frame(maxWidth: .infinity)
+            }
+            // Empty slots keep a short last row on the same column widths.
+            ForEach(0..<empty, id: \.self) { _ in
+                Color.clear.frame(height: 0).frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    private func chunked(_ games: [GameInfo], by size: Int) -> [[GameInfo]] {
+        var rows: [[GameInfo]] = []
+        var start: Int = 0
+        while start < games.count {
+            let end: Int = min(start + size, games.count)
+            rows.append(Array(games[start..<end]))
+            start = end
+        }
+        return rows
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)).uppercased())
+                .font(Theme.text(.caption, .semibold)).tracking(1.2).foregroundStyle(.secondary)
+            Text("Mokh").font(Theme.text(.largeTitle, .heavy)).accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    private func sessionCard(plays: [Play], levels: [String: Int], wide: Bool) -> some View {
+        SessionCard(plays: plays, levels: levels, wide: wide) { picks in
+            queue = Array(picks.dropFirst())
+            roundsAtStart = records.count
+            playing = picks.first
+        }
+    }
+
+    private func areaHeader(_ area: Area, games: [GameInfo], plays: [Play]) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Label(area.title, systemImage: area.symbol)
+                .font(Theme.title(20))
+                .foregroundStyle(area.ink)
+            Spacer()
+            Text((Stats.areaIndex(area, in: plays).map { "\(Int($0.rounded())) · " } ?? "") + "\(games.count) games")
+                .font(Theme.text(.footnote)).foregroundStyle(.secondary)
+        }
+    }
+
+    private var aboutButton: some View {
+        Button { showAbout = true } label: {
+            Label("About Mokh \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")", systemImage: "info.circle")
+                .font(Theme.text(.footnote))
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .accessibilityIdentifier("home.version")
     }
 
     /// A session moves on only when the game that just closed recorded a round; quitting ends it.
@@ -99,6 +198,8 @@ struct HomeView: View {
 struct SessionCard: View {
     let plays: [Play]
     let levels: [String: Int]
+    /// Regular width: the picks and the Start button share one row.
+    var wide: Bool = false
     let start: ([GameInfo]) -> Void
 
     var body: some View {
@@ -123,29 +224,17 @@ struct SessionCard: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(index.map { "Mokh rating \(Int($0.rounded()))" } ?? "No rating yet")
             }
-            HStack(spacing: 8) {
-                ForEach(picks) { game in
-                    VStack(alignment: .leading, spacing: 6) {
-                        Image(systemName: game.symbol).font(.system(size: 15, weight: .bold))
-                        Text(game.name).font(Theme.text(.footnote, .bold))
-                            .lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
-                        Text(levels[game.id].map { "Level \($0)" } ?? "New").font(Theme.text(.caption2)).opacity(0.85)
-                    }
-                    .padding(10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.black.opacity(0.2), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .accessibilityElement(children: .combine)
+            if wide {
+                // The button stretches to the height of the pick tiles beside it.
+                HStack(alignment: .top, spacing: 12) {
+                    pickTiles(picks)
+                    startButton(picks).frame(width: 220)
                 }
+                .fixedSize(horizontal: false, vertical: true)
+            } else {
+                pickTiles(picks)
+                startButton(picks)
             }
-            Button { start(picks) } label: {
-                Text("Start run")
-                    .font(Theme.title(17))
-                    .foregroundStyle(Color.accentColor.deep)
-                    .frame(maxWidth: .infinity, minHeight: 50)
-                    .background(.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("home.session.start")
             HStack {
                 Text(streak > 0 ? "\(streak)-day streak" : "One round today starts a streak").font(Theme.text(.footnote, .semibold))
                 Spacer()
@@ -153,7 +242,7 @@ struct SessionCard: View {
             }
         }
         .foregroundStyle(.white)
-        .padding(20)
+        .padding(wide ? 24 : 20)
         .background {
             ZStack {
                 Theme.gradient(.accentColor)
@@ -162,6 +251,37 @@ struct SessionCard: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         .shadow(color: Color.accentColor.opacity(0.35), radius: 14, y: 8)
+    }
+
+    private func pickTiles(_ picks: [GameInfo]) -> some View {
+        HStack(spacing: 8) {
+            ForEach(picks) { game in
+                VStack(alignment: .leading, spacing: 6) {
+                    Image(systemName: game.symbol).font(.system(size: 15, weight: .bold))
+                    Text(game.name).font(Theme.text(.footnote, .bold))
+                        .lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
+                    Text(levels[game.id].map { "Level \($0)" } ?? "New").font(Theme.text(.caption2)).opacity(0.85)
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.black.opacity(0.2), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
+    private func startButton(_ picks: [GameInfo]) -> some View {
+        // nil keeps the compact button at its own height; .infinity fills the wide row.
+        let maxHeight: CGFloat? = wide ? .infinity : nil
+        return Button { start(picks) } label: {
+            Text("Start run")
+                .font(Theme.title(17))
+                .foregroundStyle(Color.accentColor.deep)
+                .frame(maxWidth: .infinity, minHeight: 50, maxHeight: maxHeight)
+                .background(.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("home.session.start")
     }
 
     /// This week's days: filled when played, ringed for today.

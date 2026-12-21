@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/Tamzeni/mokh/actions/workflows/tests.yml/badge.svg)](https://github.com/Tamzeni/mokh/actions/workflows/tests.yml)
 
-**Mokh** (Arabic for "brain") is an offline brain-training app for iPhone: 27 original mini-games across
+**Mokh** (Arabic for "brain") is an offline brain-training app for iPhone and iPad: 27 original mini-games across
 six skill areas, an adaptive level per game and a 0-1000 rating that tracks how you are doing.
 
 No account, no network, no ads. Everything stays on the device.
@@ -34,7 +34,7 @@ No account, no network, no ads. Everything stays on the device.
   7 days, 30 days or all time, a trend chart, an activity grid and plain-language insights.
 - **Touch first** - swipes, drags and taps rather than rows of buttons.
 - **How to play** - a short intro before each game's first round, and again from the pause menu.
-- **Fully offline** - SwiftUI and SwiftData, light and dark mode, iPhone portrait. Two small MIT-licensed
+- **Fully offline** - SwiftUI and SwiftData, light and dark mode, iPhone (portrait) and iPad (any orientation or window size: grids on Home, a two-column Stats dashboard, boards that scale to fill the screen). Two small MIT-licensed
   Swift packages add particle and shine effects: [Vortex](https://github.com/twostraws/Vortex) and
   [Pow](https://github.com/EmergeTools/Pow).
 
@@ -67,6 +67,9 @@ Tests from the command line (use any simulator you have installed):
 ```bash
 xcodebuild -project Mokh.xcodeproj -scheme Mokh -destination 'platform=iOS Simulator,name=iPhone 18 Pro' test
 ```
+
+The UI tests are one per area (`testSpeed`, `testMemory`, ...), so add
+`-only-testing:MokhUITests/AllGamesUITests/testSpeed` to run just one.
 
 `testflight.sh` archives and uploads to TestFlight; it reads the team and App Store Connect key
 from `~/.appstoreconnect/mokh.env`, outside the repo.

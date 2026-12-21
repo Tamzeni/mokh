@@ -35,7 +35,10 @@ enum Launch {
     static let demoData = ProcessInfo.processInfo.arguments.contains("-demoData")
     /// `-statsTab` opens on the Stats tab (used for screenshots).
     static let statsTab = ProcessInfo.processInfo.arguments.contains("-statsTab")
+    /// `-queue <id,id,...>` plays those games back to back from Home, how-to included (used by the UI tests).
+    static let queue: [String] = (UserDefaults.standard.string(forKey: "queue") ?? "").split(separator: ",").map(String.init)
 #else
+    static let queue: [String] = []
     static let statsTab = false
     static let demoData = false
     static let uiTest = false
@@ -51,8 +54,8 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            Tab("Play", systemImage: "brain.head.profile", value: 0) { HomeView() }
-            Tab("Stats", systemImage: "chart.line.uptrend.xyaxis", value: 1) { StatsView() }
+            Tab("Play", systemImage: "brain.head.profile", value: 0) { HomeView().clearWindowControls() }
+            Tab("Stats", systemImage: "chart.line.uptrend.xyaxis", value: 1) { StatsView().clearWindowControls() }
         }
         // Scalable text stops growing at AX2: past it the fixed-size cards and rows stop fitting.
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
@@ -79,4 +82,19 @@ struct RootView: View {
         }
     }
 #endif
+}
+
+/// A narrow iPad window draws the system window controls over its top-left corner, where the date and
+/// the pause button sit. ponytail: a fixed inset in compact iPad windows; use the system's window-control
+/// layout guide if that corner ever needs to be exact.
+private struct ClearWindowControls: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    func body(content: Content) -> some View {
+        let inset: CGFloat = UIDevice.current.userInterfaceIdiom == .pad && sizeClass == .compact ? 28 : 0
+        return content.safeAreaPadding(.top, inset)
+    }
+}
+
+extension View {
+    func clearWindowControls() -> some View { modifier(ClearWindowControls()) }
 }

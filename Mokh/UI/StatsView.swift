@@ -205,8 +205,16 @@ struct Sparkline: View {
 struct StatsView: View {
     @Query(sort: \PlayRecord.date) private var records: [PlayRecord]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var snap = StatsSnapshot()
     @State private var range = StatsRange.month
+    /// Width of the scroll view, so the layout reflows on rotation, resize and Split View.
+    @State private var width: CGFloat = 0
+
+    /// iPad-sized window: centred content, a games grid instead of the carousel.
+    private var regular: Bool { sizeClass == .regular }
+    /// Room for two columns about as wide as a phone card each (800 - 2 x 32 padding = 2 x 360 + gap).
+    private var wide: Bool { regular && width >= 800 }
 
     var body: some View {
         NavigationStack {
@@ -217,6 +225,8 @@ struct StatsView: View {
                         ContentUnavailableView("Nothing on the board yet", systemImage: "chart.line.uptrend.xyaxis",
                                                description: Text("Finish a round to put your rating on the board."))
                             .padding(.top, 60)
+                    } else if wide {
+                        dashboard
                     } else {
                         hero
                         if !snap.insights.isEmpty { insights }
@@ -227,8 +237,11 @@ struct StatsView: View {
                         games
                     }
                 }
-                .padding(16)
+                .padding(.horizontal, regular ? 32 : 16)
+                .padding(.vertical, 16)
+                .readableWidth(wide ? 1100 : 700, when: regular)
             }
+            .onGeometryChange(for: CGFloat.self) { proxy in proxy.size.width } action: { newWidth in width = newWidth }
             .background(Backdrop())
             .toolbar(.hidden, for: .navigationBar)
         }
@@ -253,6 +266,28 @@ struct StatsView: View {
             }
             .pickerStyle(.segmented)
             .frame(width: 176)
+        }
+    }
+
+    /// Wide windows: the rating and highlights on the left, trend, areas and activity on the
+    /// right, then badges and games across the full width.
+    private var dashboard: some View {
+        VStack(spacing: 16) {
+            HStack(alignment: .top, spacing: 16) {
+                VStack(spacing: 16) {
+                    hero
+                    if !snap.insights.isEmpty { insights }
+                }
+                .frame(maxWidth: .infinity)
+                VStack(spacing: 16) {
+                    trend
+                    areas
+                    activity
+                }
+                .frame(maxWidth: .infinity)
+            }
+            badges
+            games
         }
     }
 
@@ -314,13 +349,14 @@ struct StatsView: View {
 
     private var badges: some View {
         let earned = snap.badges.filter(\.earned).count
+        let columns: Int = wide ? 4 : regular ? 3 : 2
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Badges").font(Theme.title(18))
                 Spacer()
                 Text("\(earned) of \(snap.badges.count)").font(Theme.text(.footnote)).foregroundStyle(.secondary)
             }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 2), spacing: 10) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: columns), spacing: 10) {
                 ForEach(snap.badges) { badge in
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 6) {
@@ -447,7 +483,7 @@ struct StatsView: View {
                 .chartYScale(domain: lo...hi)
                 .chartXAxis { AxisMarks { _ in AxisGridLine(); AxisValueLabel().font(Theme.text(.caption2)) } }
                 .chartYAxis { AxisMarks { _ in AxisGridLine(); AxisValueLabel().font(Theme.text(.caption2)) } }
-                .frame(height: 170)
+                .frame(height: regular ? 240 : 170)
             }
         }
         .card()
@@ -529,22 +565,22 @@ struct StatsView: View {
                 Text("Recently played").font(Theme.text(.footnote)).foregroundStyle(.secondary)
             }
             .padding(.horizontal, 4)
-            ScrollView(.horizontal) {
-                HStack(spacing: 12) {
-                    ForEach(played) { row in
-                        NavigationLink {
-                            GameStatsView(game: row.game, plays: row.plays)
-                        } label: {
-                            gameTile(row)
-                        }
-                        .buttonStyle(.plain)
+            if regular {
+                // A grid: a carousel on a wide window ends mid-screen instead of at the edge.
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 156), spacing: 12)], spacing: 12) {
+                    ForEach(played) { row in gameLink(row) }
+                }
+            } else {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 12) {
+                        ForEach(played) { row in gameLink(row) }
                     }
                 }
+                .scrollIndicators(.hidden)
+                .scrollClipDisabled()
+                .contentMargins(.horizontal, 16, for: .scrollContent)
+                .padding(.horizontal, -16)
             }
-            .scrollIndicators(.hidden)
-            .scrollClipDisabled()
-            .contentMargins(.horizontal, 16, for: .scrollContent)
-            .padding(.horizontal, -16)
             if untried > 0 {
                 Text(untried == 1 ? "1 game left to try" : "\(untried) games left to try")
                     .font(Theme.text(.subheadline)).foregroundStyle(.secondary)
@@ -553,6 +589,15 @@ struct StatsView: View {
                     .overlay(Theme.shape.strokeBorder(Color.primary.opacity(0.2), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
             }
         }
+    }
+
+    private func gameLink(_ row: StatsSnapshot.GameRow) -> some View {
+        NavigationLink {
+            GameStatsView(game: row.game, plays: row.plays)
+        } label: {
+            gameTile(row)
+        }
+        .buttonStyle(.plain)
     }
 
     private func gameTile(_ row: StatsSnapshot.GameRow) -> some View {
@@ -572,7 +617,9 @@ struct StatsView: View {
             }
         }
         .padding(12)
-        .frame(width: 156)
+        // Fixed width in the carousel; fills its column in the grid.
+        .frame(width: regular ? nil : 156)
+        .frame(maxWidth: regular ? .infinity : nil)
         .background(Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.primary.opacity(0.06), lineWidth: 1))
         .accessibilityElement(children: .ignore)
@@ -584,8 +631,10 @@ struct StatsView: View {
 struct GameStatsView: View {
     let game: GameInfo
     let plays: [Play]
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
+        let regular: Bool = sizeClass == .regular
         let sorted = plays.sorted { $0.date < $1.date }
         ScrollView {
             if sorted.isEmpty {
@@ -614,7 +663,7 @@ struct GameStatsView: View {
                                 .foregroundStyle(game.area.ink)
                         }
                         .chartYScale(domain: 1...GameSession.maxLevel)
-                        .frame(height: 140)
+                        .frame(height: regular ? 200 : 140)
                         Text("Mokh tunes every round to push you, so accuracy holds steady. Your level is the real scoreboard.")
                             .font(Theme.text(.caption)).foregroundStyle(.secondary)
                     }
@@ -625,7 +674,7 @@ struct GameStatsView: View {
                             BarMark(x: .value("Round", i + 1), y: .value("Score", p.score))
                                 .foregroundStyle(game.area.color.gradient)
                         }
-                        .frame(height: 180)
+                        .frame(height: regular ? 240 : 180)
                     }
                     .card()
                     VStack(alignment: .leading, spacing: 8) {
@@ -642,6 +691,7 @@ struct GameStatsView: View {
                     .card()
                 }
                 .padding(16)
+                .readableWidth(700, when: regular)
             }
         }
         .background(Theme.background)
@@ -657,5 +707,16 @@ struct GameStatsView: View {
         }
         .frame(maxWidth: .infinity)
         .card()
+    }
+}
+
+extension View {
+    /// Regular width: caps the content at `maxWidth` and centres it. Compact width: unchanged.
+    @ViewBuilder func readableWidth(_ maxWidth: CGFloat, when regular: Bool) -> some View {
+        if regular {
+            self.frame(maxWidth: maxWidth).frame(maxWidth: .infinity)
+        } else {
+            self
+        }
     }
 }

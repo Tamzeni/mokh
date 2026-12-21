@@ -2,6 +2,13 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## 1.3.0 - 2026-12-21
+
+- iPad support, in any orientation and window size: Home shows a grid of game cards per area, Stats becomes a
+  two-column dashboard, game boards scale up to fill the screen, and how-to, results and the pause menu sit in a
+  centred column.
+- Tests: the end-to-end UI test is split into one test per area, plus a Home navigation test and an iPad smoke test.
+
 ## 1.2.0 - 2026-12-21
 
 - Licence changed from GPL-3.0 to MIT.
