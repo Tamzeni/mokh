@@ -142,3 +142,22 @@ struct TwinCheckTests {
         }
     }
 }
+
+@Test func statsSnapshotMatchesStats() {
+    let day = Date(timeIntervalSinceReferenceDate: 800_000_000)
+    let plays = [
+        Play(gameID: GameInfo.twinCheck.id, date: day, score: 300, peakLevel: 5, endLevel: 4),
+        Play(gameID: GameInfo.twinCheck.id, date: day.addingTimeInterval(86_400), score: 500, peakLevel: 7, endLevel: 6),
+        Play(gameID: GameInfo.sumDrop.id, date: day, score: 400, peakLevel: 3, endLevel: 3),
+    ]
+    let snap = StatsSnapshot(plays: plays)
+    #expect(snap.rounds == 3)
+    #expect(abs(snap.overall - (Stats.overallIndex(in: plays) ?? -1)) < 0.001)
+    for row in snap.areas {
+        #expect(row.index == Stats.areaIndex(row.area, in: plays))
+    }
+    let twin = snap.games.first { $0.game.id == GameInfo.twinCheck.id }
+    #expect(twin?.level == Stats.level(for: Array(plays.prefix(2))))
+    #expect(snap.games.first { $0.game.id == GameInfo.tapRush.id }?.level == nil)
+    #expect(snap.levelsClimbed == snap.games.compactMap(\.level).reduce(0) { $0 + $1 - 1 })
+}

@@ -107,7 +107,7 @@ final class AllGamesUITests: XCTestCase {
 
         app.tabBars.buttons["Stats"].tap()
         XCTAssertTrue(app.staticTexts["stats.overall"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["\(Self.gameIDs.count)/\(Self.gameIDs.count)"].exists, "not every game was recorded")
+        XCTAssertEqual(app.staticTexts["stats.tried"].label, "\(Self.gameIDs.count) of \(Self.gameIDs.count) games tried", "not every game was recorded")
         XCTAssertEqual(app.staticTexts["stats.Rounds"].label, "\(Self.gameIDs.count)", "the quit round was recorded, or a round was lost")
     }
 }
