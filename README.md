@@ -8,6 +8,8 @@ tracks how you are doing. In English and 46 more languages.
 
 No account, no network, no ads. Everything stays on the device.
 
+**[Get Mokh on the App Store](https://apps.apple.com/us/app/mokh-mind-games-offline/id6850004377)** - free, for iPhone and iPad.
+
 <p align="center"><img src="docs/demo.gif" width="240" alt="A tour of Mokh's screens"></p>
 
 <p align="center">
