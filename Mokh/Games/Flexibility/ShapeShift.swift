@@ -421,7 +421,7 @@ private struct ShapeShiftFace: View {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, n in
                 HStack(spacing: size * 0.3) {
                     ForEach(0..<n, id: \.self) { _ in
-                        Image(systemName: Theme.shapes[card.shape]).font(.system(size: size))
+                        Image(systemName: Theme.shapes[card.shape]).font(.system(size: size)).colorMark(card.color, on: size * 1.1)
                     }
                 }
             }
