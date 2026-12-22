@@ -246,9 +246,9 @@ struct TargetTotalView: View {
             let cols = max(logic.columns, 1)
             let spacing: CGFloat = 8
             let side = min((geo.size.width - spacing * CGFloat(cols - 1)) / CGFloat(cols),
-                           (geo.size.height - 140 - spacing * CGFloat(cols - 1)) / CGFloat(cols))
+                           (geo.size.height - 164 - spacing * CGFloat(cols - 1)) / CGFloat(cols))
             let board = side * CGFloat(cols) + spacing * CGFloat(cols - 1)
-            VStack(spacing: 20) {
+            VStack(spacing: 44) {
                 HStack(spacing: 12) {
                     readout(String(localized: "TARGET"), logic.target, lit: true, id: "targetTotal.target")
                     readout(String(localized: "TOTAL"), total, lit: false, id: "targetTotal.total")
@@ -341,7 +341,7 @@ struct TargetTotalView: View {
             .accessibilityAction { tap(i) }
     }
 
-    /// The running total, floating above the finger while a stroke is picking tiles.
+    /// The running total, sliding along the gap above the board with the finger: it never covers a tile.
     @ViewBuilder private func bubble(board: CGFloat) -> some View {
         if let finger, !locked, !selected.isEmpty {
             Text(ArithOp.text(total))
@@ -355,7 +355,7 @@ struct TargetTotalView: View {
                         .shadow(color: GameInfo.targetTotal.tint.opacity(0.4), radius: 6, y: 3)
                 }
                 .fixedSize()
-                .position(x: min(max(finger.x, 32), board - 32), y: finger.y - 56)
+                .position(x: min(max(finger.x, 32), board - 32), y: -22)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }

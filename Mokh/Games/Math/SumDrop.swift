@@ -19,8 +19,9 @@ extension GameInfo {
             HowToStep(symbol: "speedometer", title: String(localized: "Faster and harder"),
                       text: String(localized: "Numbers grow to two and three digits, and the blocks speed up.")),
         ],
-        // ponytail: estimate, ~22 blocks a round now that sums are multi-digit; retune from real play data.
-        refScore: 1300,
+        // ~18 blocks, typing included: 9 at ~2.5 s (L1-3) + 9 two-digit ones at ~4 s (L4-6) = 58 s, 3 per level:
+        // 10 x 3 x (1+...+6) = 630, minus a miss
+        refScore: 600,
         makeView: { AnyView(SumDropView(session: $0)) },
         art: GameArt(tint: Color(rgb: 0xB5123E), ink: .dual(0x8A0F31, 0xFFADBB),
                      backdrop: { IceCaveBackdrop() }, icon: { IceCaveIcon() })

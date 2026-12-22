@@ -18,9 +18,9 @@ extension GameInfo {
             HowToStep(symbol: "hand.tap.fill", title: String(localized: "Tap the exit"),
                       text: String(localized: "Tap the edge spot where the ball rolls out. Later: more walls, bigger boards and a shorter look.")),
         ],
-        // ~11 trials of ~5.3 s, 3 per level, measured mean walls hit 1.12/1.10/1.23/2.09 at L1-L4:
-        // 12*(3*1*1.12 + 3*2*1.10 + 3*3*1.23 + 2*4*2.09) = 12*37.7 = 453, minus a miss
-        refScore: 420,
+        // ~11 trials of ~5.3 s, 3 per level, measured mean walls hit 1.23/2.13/2.27/2.20 at L1-L4:
+        // 12*(3*1*1.23 + 3*2*2.13 + 3*3*2.27 + 2*4*2.20) = 12*54.5 = 654, minus a miss
+        refScore: 610,
         makeView: { AnyView(RicochetView(session: $0)) },
         art: GameArt(tint: Color(rgb: 0x1C479A), ink: .dual(0x17356F, 0xA9CBFF),
                      backdrop: { GlasshouseBackdrop() }, icon: { GlasshouseIcon() })
@@ -197,8 +197,8 @@ struct RicochetLogic {
     }
 
     static func size(level: Int) -> Int { level <= 3 ? 4 : level <= 8 ? 5 : level <= 14 ? 6 : 7 }
-    static func wallCount(level: Int) -> Int { min(2 + (level - 1) / 2, 10) }
-    static func minHits(level: Int) -> Int { level >= 9 ? 3 : level >= 4 ? 2 : 1 }
+    static func wallCount(level: Int) -> Int { min(3 + (level - 1) / 2, 10) }
+    static func minHits(level: Int) -> Int { level >= 8 ? 3 : level >= 2 ? 2 : 1 }
     static func memorise(level: Int) -> Double { max(1.2, 2.5 - 0.08 * Double(level - 1)) }
     static func showsEntryEarly(level: Int) -> Bool { level < 8 }
     static func points(_ t: Trial) -> Int { 12 * t.level * max(1, t.wallsHit) }
