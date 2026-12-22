@@ -3,7 +3,7 @@
 # used here (-open, -level, -roundSeconds, -demoData, -statsTab) are compiled out of Release builds.
 # The simulator is $SIM (default "iPhone 18 Pro").
 #
-# Debug aid (default): every game mid-round at a given level.
+# Debug aid (default): every game mid-round at a given level, then Home and Stats.
 #   ./shots.sh <out-dir> [level] [seconds-into-round]
 #
 # Store mode: Home, Stats and the chosen games at full resolution, status bar 9:41 with a full
@@ -27,6 +27,11 @@ if [ "${1:-}" != "--store" ]; then
     launch -open "$id" -level "$level" -roundSeconds 30
     sleep $((wait + 3))
     xcrun simctl io "$dev" screenshot "$out/$id.png" >/dev/null 2>&1
+  done
+  for tab in home stats; do
+    if [ $tab = stats ]; then launch -demoData -statsTab; else launch -demoData; fi
+    sleep $((wait + 3))
+    xcrun simctl io "$dev" screenshot "$out/_$tab.png" >/dev/null 2>&1
   done
   xcrun simctl terminate "$dev" "$app" >/dev/null 2>&1 || true
   exit 0

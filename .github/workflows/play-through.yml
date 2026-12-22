@@ -1,0 +1,106 @@
+name: Play-through
+
+# Plays every game in the simulator and photographs every screen. Slow, so not on every push: weekly, by hand,
+# or on a pull request when the label "play-through" is added.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * 1'
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-through-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  play:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'play-through'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: iphone-1
+            device: iPhone
+            tests: testSpeed testMemory testAttention testPlaysTileDashAndFreeFall
+          - name: iphone-2
+            device: iPhone
+            tests: testFlexibility testProblemSolving testMath testPauseMenu testHomeReachesLastCard
+          - name: ipad
+            device: iPad Pro 13
+            tests: testSmokeOneGamePerArea testHomeReachesLastCard testLandscapeScreens
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Play
+        env:
+          DEVICE: ${{ matrix.device }}
+          TESTS: ${{ matrix.tests }}
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)"
+          udid=$(xcrun simctl list devices available | grep -m1 "$DEVICE" | grep -oE '[0-9A-F-]{36}')
+          only=''; for t in $TESTS; do only="$only -only-testing:MokhUITests/AllGamesUITests/$t"; done
+          xcodebuild -project Mokh.xcodeproj -scheme Mokh -destination "platform=iOS Simulator,id=$udid" \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet build-for-testing
+          mkdir -p out; xcrun simctl bootstatus "$udid" -b >/dev/null
+          case "$TESTS" in *TileDash*) xcrun simctl io "$udid" recordVideo --codec h264 out/play.mp4 & rec=$!;; esac
+          code=0
+          xcodebuild -project Mokh.xcodeproj -scheme Mokh -destination "platform=iOS Simulator,id=$udid" \
+            -derivedDataPath build -resultBundlePath out/result.xcresult -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO $only test-without-building || code=$?
+          if [ -n "${rec:-}" ]; then kill -INT "$rec"; wait "$rec" || true; fi
+          xcrun xcresulttool export attachments --path out/result.xcresult --output-path out/shots || true
+          rm -rf out/result.xcresult
+          exit $code
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ${{ matrix.name }}
+          path: out
+          retention-days: 7
+
+  screens:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'play-through'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: screens-iphone
+            device: iPhone
+            passes: light-1 dark-1 light-20
+          - name: screens-ipad
+            device: iPad Pro 13
+            passes: dark-14 light-20
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Photograph every screen
+        env:
+          DEVICE: ${{ matrix.device }}
+          PASSES: ${{ matrix.passes }}
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)"
+          udid=$(xcrun simctl list devices available | grep -m1 "$DEVICE" | grep -oE '[0-9A-F-]{36}')
+          xcodebuild -project Mokh.xcodeproj -scheme Mokh -destination "platform=iOS Simulator,id=$udid" \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet build
+          xcrun simctl bootstatus "$udid" -b >/dev/null
+          xcrun simctl install "$udid" build/Build/Products/Debug-iphonesimulator/Mokh.app
+          # Pass <appearance>-<level>.
+          for p in $PASSES; do
+            xcrun simctl ui "$udid" appearance "${p%-*}"
+            SIM="$udid" ./shots.sh "out/$p" "${p#*-}" 1
+          done
+          for f in out/*/*.png; do sips -Z 1100 -s format jpeg "$f" --out "${f%.png}.jpg" >/dev/null; rm "$f"; done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ${{ matrix.name }}
+          path: out
+          retention-days: 7
