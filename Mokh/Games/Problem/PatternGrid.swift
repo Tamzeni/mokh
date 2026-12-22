@@ -19,8 +19,163 @@ extension GameInfo {
         ],
         // ~16 puzzles: 9 at ~3 s (L1-3) + 6 at ~4.5 s (L4-5) + 1 at L6 = 58.5 s; (3 x (1+...+5) + 6) x 40 = 2040
         refScore: 2000,
-        makeView: { AnyView(PatternGridView(session: $0)) }
+        makeView: { AnyView(PatternGridView(session: $0)) },
+        art: GameArt(tint: Color(rgb: 0x3F5180), ink: .dual(0x2A3D66, 0xC2CFEA),
+                     backdrop: { QuiltRoomBackdrop() }, icon: { QuiltRoomIcon() })
     )
+}
+
+// MARK: - World: a quilt room
+
+/// A patchwork quilt slung between two turned posts along the bottom, and a narrow runner on each side wall.
+/// Patches are long, bent and uneven, in washed denim and straw only: no solid shapes, no bright colours and no
+/// rows of three, so nothing can pass for a figure or hint at the grid.
+/// Everything is sized by the short side and pinned to an edge, so it fits a card header and an iPad alike.
+private struct QuiltRoomBackdrop: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        LinearGradient(colors: [tone(0xFAF7F0, 0x12151D), tone(0xECE9E4, 0x1B202C)], startPoint: .top, endPoint: .bottom)
+            .overlay { Canvas { ctx, size in draw(ctx, size) } }
+            .clipped()
+    }
+
+    private func tone(_ light: UInt32, _ dark: UInt32) -> Color { Color(rgb: scheme == .dark ? dark : light) }
+
+    private func draw(_ ctx: GraphicsContext, _ size: CGSize) {
+        let w = size.width, h = size.height, u = min(w, h)
+        let wood = tone(0xDFC8A6, 0x5E4E3B), woodDeep = tone(0xCBAF87, 0x75624A)
+        let binding = tone(0x9FB0CC, 0x46597F), thread = tone(0xFBFAF6, 0x8494B5)
+        let cloths = [tone(0xC6D1E3, 0x2B3853), tone(0xDFE5EF, 0x222B3F), tone(0xB4C2DA, 0x35456A), tone(0xE8DFCB, 0x453F35), tone(0xD2DBE9, 0x273249)]
+        let widths: [CGFloat] = [0.17, 0.08, 0.21, 0.12, 0.06, 0.19, 0.1]
+        func box(_ x: CGFloat, _ y: CGFloat, _ bw: CGFloat, _ bh: CGFloat, _ r: CGFloat, _ color: Color) {
+            ctx.fill(Path(roundedRect: CGRect(x: x, y: y, width: bw, height: bh), cornerRadius: r), with: .color(color))
+        }
+        func stitch(_ path: Path) {
+            ctx.stroke(path, with: .color(thread), style: StrokeStyle(lineWidth: 0.005 * u, lineCap: .round, dash: [0.016 * u, 0.013 * u]))
+        }
+
+        // Side runners on wooden dowels, where there is wall enough for them.
+        let hem: CGFloat = h - 0.74 * u
+        if hem > 0.5 * u {
+            for left in [0.02 * u, w - 0.13 * u] {
+                let cloth = CGRect(x: left, y: 0.3 * u, width: 0.11 * u, height: hem - 0.3 * u)
+                var inner = ctx
+                inner.clip(to: Path(roundedRect: cloth, cornerRadii: RectangleCornerRadii(bottomLeading: 0.055 * u, bottomTrailing: 0.055 * u)))
+                var y: CGFloat = cloth.minY - 0.04 * u, i = left < w / 2 ? 0 : 3
+                while y < hem {
+                    // Slanted strips, each side leaning its own way.
+                    let tall: CGFloat = widths[i % 7] * u, lean: CGFloat = (left < w / 2 ? 0.03 : -0.03) * u
+                    var strip = Path()
+                    strip.addLines([CGPoint(x: cloth.minX, y: y - lean), CGPoint(x: cloth.maxX, y: y + lean),
+                                    CGPoint(x: cloth.maxX, y: y + tall + 0.1 * u), CGPoint(x: cloth.minX, y: y + tall + 0.1 * u)])
+                    inner.fill(strip, with: .color(cloths[(i * 2) % 5]))
+                    y += tall
+                    i += 1
+                }
+                for x in [cloth.minX + 0.014 * u, cloth.maxX - 0.014 * u] {
+                    stitch(Path { $0.addLines([CGPoint(x: x, y: cloth.minY + 0.02 * u), CGPoint(x: x, y: hem - 0.05 * u)]) })
+                }
+                box(left - 0.012 * u, 0.29 * u, 0.134 * u, 0.018 * u, 0.009 * u, woodDeep)
+            }
+        }
+
+        // Two turned posts that hold the big quilt up.
+        for x in [0.075 * u, w - 0.075 * u] {
+            box(x - 0.02 * u, h - 0.6 * u, 0.04 * u, 0.6 * u, 0.008 * u, wood)
+            box(x - 0.032 * u, h - 0.575 * u, 0.064 * u, 0.02 * u, 0.01 * u, woodDeep)
+            box(x - 0.026 * u, h - 0.655 * u, 0.052 * u, 0.07 * u, 0.024 * u, wood)
+            box(x - 0.032 * u, h - 0.5 * u, 0.064 * u, 0.02 * u, 0.01 * u, woodDeep)
+        }
+
+        // The quilt: every seam is the same sagging parabola, further down, so one quad curve draws any stretch of it.
+        func sag(_ x: CGFloat, _ down: CGFloat) -> CGPoint {
+            let t: CGFloat = 2 * x / w - 1
+            return CGPoint(x: x, y: h - 0.19 * u - 0.27 * u * t * t + down * u)
+        }
+        func follow(_ path: inout Path, _ from: CGFloat, _ to: CGFloat, _ down: CGFloat) {
+            let slope: CGFloat = -1.08 * u * (2 * from / w - 1) / w, half: CGFloat = (to - from) / 2
+            path.addQuadCurve(to: sag(to, down), control: CGPoint(x: from + half, y: sag(from, down).y + slope * half))
+        }
+        func seam(_ down: CGFloat) -> Path {
+            var line = Path()
+            line.move(to: sag(0, down))
+            follow(&line, 0, w, down)
+            return line
+        }
+        let bands: [(top: CGFloat, bottom: CGFloat)] = [(0.022, 0.1), (0.1, 0.225), (0.225, 0.285), (0.285, 0.48)]
+        for (b, band) in bands.enumerated() {
+            var x: CGFloat = -0.05 * CGFloat(b) * u, i = b * 3
+            while x < w {
+                let wide: CGFloat = widths[i % 7] * u, end: CGFloat = x + wide
+                var patch = Path()
+                patch.move(to: sag(x, band.top))
+                follow(&patch, x, end, band.top)
+                patch.addLine(to: sag(end, band.bottom))
+                follow(&patch, end, x, band.bottom)
+                patch.closeSubpath()
+                ctx.fill(patch, with: .color(cloths[i % 5]))
+                // A leafy sprig drawn on the wide patches of the second band.
+                if b == 1 && wide > 0.15 * u {
+                    let foot = sag(x + wide / 2, band.bottom - 0.012)
+                    var sprig = Path()
+                    sprig.move(to: .zero)
+                    sprig.addLine(to: CGPoint(x: 0, y: -0.062 * u))
+                    let leaves: [(up: CGFloat, turn: CGFloat)] = [(0.062, 0), (0.044, 1), (0.034, -1), (0.018, 1.1), (0.008, -1.1)]
+                    for l in leaves {
+                        var leaf = Path()
+                        leaf.move(to: .zero)
+                        leaf.addQuadCurve(to: CGPoint(x: 0, y: -0.04 * u), control: CGPoint(x: -0.016 * u, y: -0.022 * u))
+                        leaf.addQuadCurve(to: .zero, control: CGPoint(x: 0.016 * u, y: -0.022 * u))
+                        sprig.addPath(leaf, transform: CGAffineTransform(translationX: 0, y: -l.up * u).rotated(by: l.turn))
+                    }
+                    let place = CGAffineTransform(translationX: foot.x, y: foot.y).rotated(by: 0.25).scaledBy(x: 0.85, y: 0.85)
+                    ctx.stroke(sprig.applying(place), with: .color(binding), lineWidth: 0.004 * u)
+                }
+                x = end
+                i += 1
+            }
+            stitch(seam(band.top + 0.013))
+        }
+        ctx.stroke(seam(0.011), with: .color(binding), lineWidth: 0.026 * u)
+    }
+}
+
+/// A quilt of wavy strips with one corner still open, and the last patch, stitched and round-shouldered, sliding in.
+private struct QuiltRoomIcon: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let s: CGFloat = min(size.width, size.height)
+            let tile = Path(roundedRect: CGRect(x: 0, y: 0, width: s, height: s), cornerRadius: 0.24 * s, style: .continuous)
+            ctx.fill(tile, with: .linearGradient(Gradient(colors: [Color(rgb: 0x4F6699), Color(rgb: 0x22315A)]),
+                                                 startPoint: .zero, endPoint: CGPoint(x: s, y: s)))
+            /// A corner patch: one big round shoulder, three small corners.
+            func corner(_ r: CGRect, _ shoulder: CGFloat) -> Path {
+                Path(roundedRect: r, cornerRadii: RectangleCornerRadii(topLeading: shoulder, bottomLeading: 0.04 * s, bottomTrailing: 0.08 * s, topTrailing: 0.04 * s))
+            }
+            let cloth = Path(roundedRect: CGRect(x: 0.13 * s, y: 0.13 * s, width: 0.7 * s, height: 0.7 * s), cornerRadius: 0.09 * s)
+            let gap = corner(CGRect(x: 0.45 * s, y: 0.45 * s, width: 0.6 * s, height: 0.6 * s), 0.24 * s)
+            var quilt = ctx
+            quilt.clip(to: cloth.subtracting(gap))
+            quilt.fill(cloth, with: .color(Color(rgb: 0xFAF6EC)))
+            let strips: [(y: CGFloat, color: UInt32)] = [(0.36, 0x9DB4DE), (0.52, 0xFAF6EC), (0.68, 0x7F9BD0)]
+            for strip in strips {
+                var wave = Path()
+                wave.move(to: CGPoint(x: 0, y: strip.y * s))
+                wave.addCurve(to: CGPoint(x: s, y: strip.y * s), control1: CGPoint(x: 0.35 * s, y: (strip.y - 0.2) * s),
+                              control2: CGPoint(x: 0.6 * s, y: (strip.y + 0.2) * s))
+                wave.addLine(to: CGPoint(x: s, y: s))
+                wave.addLine(to: CGPoint(x: 0, y: s))
+                wave.closeSubpath()
+                quilt.fill(wave, with: .color(Color(rgb: strip.color)))
+            }
+            let place = CGAffineTransform(translationX: 0.7 * s, y: 0.7 * s).rotated(by: 0.14)
+            let patch = CGRect(x: -0.17 * s, y: -0.17 * s, width: 0.34 * s, height: 0.34 * s)
+            ctx.fill(corner(patch, 0.18 * s).applying(place), with: .color(Color(rgb: 0xEBCB97)))
+            ctx.stroke(corner(patch.insetBy(dx: 0.045 * s, dy: 0.045 * s), 0.135 * s).applying(place), with: .color(Color(rgb: 0x5C4526)),
+                       style: StrokeStyle(lineWidth: 0.018 * s, lineCap: .round, dash: [0.045 * s, 0.035 * s]))
+        }
+    }
 }
 
 struct PatternGridLogic {
@@ -114,7 +269,8 @@ struct PatternGridView: View {
                 let rows = CGFloat((puzzle.options.count + cols - 1) / cols)
                 let cell = min((w - 16) / 3, (h * 0.56 - 16) / 3)
                 let option = min((w - CGFloat(cols - 1) * 10) / CGFloat(cols), (h - cell * 3 - 16 - 40 - rows * 10) / rows)
-                let accent = GameInfo.patternGrid.area.color
+                // The ink, not the tint: the open cell has to stand out in dark mode too.
+                let accent = GameInfo.patternGrid.ink
                 let cellShape = RoundedRectangle(cornerRadius: 12, style: .continuous)
                 VStack(spacing: 0) {
                     Grid(horizontalSpacing: 8, verticalSpacing: 8) {
@@ -151,8 +307,10 @@ struct PatternGridView: View {
                     .shadow(color: .black.opacity(0.16), radius: 1.5, y: 1.5)
                     .background {
                         // Drawn 8 pt outside the grid, into the screen padding, so no size changes.
+                        // A denim binding with one row of stitches: the same all round, so never a cue.
                         Theme.shape.fill(Theme.card)
-                            .overlay(Theme.shape.strokeBorder(Color.primary.opacity(0.06), lineWidth: 1))
+                            .overlay(Theme.shape.strokeBorder(GameInfo.patternGrid.tint, lineWidth: 5))
+                            .overlay(Theme.shape.inset(by: 2.5).stroke(.white.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
                             .shadow(color: .black.opacity(0.07), radius: 10, y: 4)
                             .padding(-8)
                     }
@@ -169,6 +327,8 @@ struct PatternGridView: View {
                                     .shadow(color: .black.opacity(0.16), radius: 1.5, y: 1.5)
                             }
                             .buttonStyle(PatternGridTile(glow: reveal == i))
+                            // Fade as one piece, or the dark lip shows through the faded cloth.
+                            .compositingGroup()
                             .opacity(reveal == nil || reveal == i ? 1 : 0.35)
                             .scaleEffect(reveal == i ? 1.05 : 1)
                             .animation(Theme.motion(.snappy(duration: 0.15)), value: reveal)
@@ -241,7 +401,7 @@ private struct FigureView: View {
     }
 }
 
-/// Option tile: card face on a darker lip; sinks into the lip while pressed, glows green on reveal.
+/// Option tile: a plain cloth patch with a stitched edge on a denim lip; sinks into the lip while pressed, glows green on reveal.
 private struct PatternGridTile: ButtonStyle {
     let glow: Bool
     func makeBody(configuration: Configuration) -> some View {
@@ -250,11 +410,12 @@ private struct PatternGridTile: ButtonStyle {
         configuration.label
             .background {
                 shape.fill(Theme.card)
+                    .overlay(shape.inset(by: 4).stroke(GameInfo.patternGrid.ink.opacity(glow ? 0 : 0.35), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
                     .overlay(shape.strokeBorder(glow ? Theme.good : Color.primary.opacity(0.06), lineWidth: glow ? 4 : 1))
                     .shadow(color: glow ? Theme.good.opacity(0.5) : .clear, radius: 8, y: 2)
             }
             .offset(y: down ? 3 : 0)
-            .background(Color(.systemGray4), in: shape.offset(y: 4))
+            .background(GameInfo.patternGrid.tint, in: shape.offset(y: 4))
             .contentShape(shape)
             .animation(.snappy(duration: 0.1), value: down)
     }
