@@ -122,7 +122,7 @@ struct GamePlayView: View {
 // MARK: - Stage (iPad windows)
 
 /// Read once: the idiom never changes while the app runs, so the iPhone layout below is never wrapped at all.
-@MainActor private let stageIsPad: Bool = UIDevice.current.userInterfaceIdiom == .pad
+@MainActor let stageIsPad: Bool = UIDevice.current.userInterfaceIdiom == .pad
 
 private struct StageScaleKey: EnvironmentKey {
     static let defaultValue: CGFloat = 1
