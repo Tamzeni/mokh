@@ -48,7 +48,7 @@ private struct PrintShopBackdrop: View {
             ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)), with: .color(color))
         }
 
-        // Drying line with two proofs near each end.
+        // Drying line with two blank proofs near each end: the score and timer sit on top of them.
         var cord = Path()
         cord.move(to: CGPoint(x: 0, y: 0.13 * u))
         cord.addQuadCurve(to: CGPoint(x: w, y: 0.13 * u), control: CGPoint(x: w / 2, y: 0.21 * u))
@@ -58,10 +58,6 @@ private struct PrintShopBackdrop: View {
             let t: CGFloat = proof.x / w
             let hang = CGAffineTransform(translationX: proof.x, y: 0.13 * u + 0.16 * u * t * (1 - t)).rotated(by: proof.tilt)
             ctx.fill(Path(CGRect(x: -0.075 * u, y: 0, width: 0.15 * u, height: 0.2 * u)).applying(hang), with: .color(sheet))
-            for (row, width) in [CGFloat(0.1), 0.1, 0.06].enumerated() {
-                let line = CGRect(x: -0.05 * u, y: (0.05 + 0.04 * CGFloat(row)) * u, width: width * u, height: 0.014 * u)
-                ctx.fill(Path(line).applying(hang), with: .color(steel))
-            }
             ctx.fill(Path(CGRect(x: -0.008 * u, y: -0.015 * u, width: 0.016 * u, height: 0.04 * u)).applying(hang), with: .color(inked))
         }
 
