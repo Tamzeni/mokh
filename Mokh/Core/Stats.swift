@@ -12,9 +12,11 @@ final class PlayRecord {
     var peakLevel: Int = 1
     var endLevel: Int = 1
     var bestStreak: Int = 0
+    /// Raw `Difficulty`; empty for rounds stored before difficulties existed.
+    var difficulty: String = ""
 
     init(gameID: String, date: Date = .now, score: Int, correct: Int, wrong: Int,
-         peakLevel: Int, endLevel: Int, bestStreak: Int) {
+         peakLevel: Int, endLevel: Int, bestStreak: Int, difficulty: Difficulty? = nil) {
         self.gameID = gameID
         self.date = date
         self.score = score
@@ -23,9 +25,10 @@ final class PlayRecord {
         self.peakLevel = peakLevel
         self.endLevel = endLevel
         self.bestStreak = bestStreak
+        self.difficulty = difficulty?.rawValue ?? ""
     }
 
-    var play: Play { Play(gameID: gameID, date: date, score: score, correct: correct, wrong: wrong, peakLevel: peakLevel, endLevel: endLevel) }
+    var play: Play { Play(gameID: gameID, date: date, score: score, correct: correct, wrong: wrong, peakLevel: peakLevel, endLevel: endLevel, difficulty: Difficulty(rawValue: difficulty)) }
 }
 
 /// Plain value used by the stats maths (keeps it testable without SwiftData).
@@ -37,6 +40,7 @@ struct Play: Equatable {
     var wrong: Int = 0
     var peakLevel: Int = 1
     var endLevel: Int = 1
+    var difficulty: Difficulty? = nil
 
     var accuracy: Double {
         let n = correct + wrong
@@ -172,10 +176,12 @@ enum Stats {
 
     /// The player's saved level in a game (1...20), replayed from their rounds. Each round pulls it
     /// toward where the round settled (midway between its peak and its last level): up by at most 3,
-    /// down by at most 1, so one bad round costs little and a strong player climbs fast.
+    /// down by at most 1, so one bad round costs little and a strong player climbs fast. A round on a
+    /// difficulty that tops out below the saved level says nothing about it, so it never pulls it down.
     static func level(for plays: [Play]) -> Int {
         plays.sorted { $0.date < $1.date }.reduce(1) { level, p in
             let settled = (p.peakLevel + max(p.endLevel, 1)) / 2
+            if let top = p.difficulty?.levels.upperBound, level > top { return level }
             return min(max(level + min(max(settled - level, -1), 3), 1), GameSession.maxLevel)
         }
     }

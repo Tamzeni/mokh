@@ -18,6 +18,8 @@ final class GameSession: Identifiable {
 
     let duration: TimeInterval
     let isPractice: Bool
+    /// The levels this round may use (the chosen difficulty's band).
+    let band: ClosedRange<Int>
 
     private(set) var phase: Phase = .ready
     private(set) var elapsed: TimeInterval = 0
@@ -33,10 +35,12 @@ final class GameSession: Identifiable {
     private var run = 0
     private var clock: Task<Void, Never>?
 
-    init(duration: TimeInterval = 60, startLevel: Int = 1, isPractice: Bool = false) {
+    init(duration: TimeInterval = 60, startLevel: Int = 1, isPractice: Bool = false,
+         band: ClosedRange<Int> = 1...GameSession.maxLevel) {
         self.duration = duration
         self.isPractice = isPractice
-        let l = min(max(startLevel, 1), Self.maxLevel)
+        self.band = band
+        let l = min(max(startLevel, band.lowerBound), band.upperBound)
         level = l
         peakLevel = l
     }
@@ -97,7 +101,7 @@ final class GameSession: Identifiable {
         run += 1
         if run >= Self.upAfter {
             run = 0
-            level = min(level + 1, Self.maxLevel)
+            level = min(level + 1, band.upperBound)
             peakLevel = max(peakLevel, level)
         }
         flash(true)
@@ -109,7 +113,7 @@ final class GameSession: Identifiable {
         wrongCount += 1
         streak = 0
         run = 0
-        level = max(level - 1, 1)
+        level = max(level - 1, band.lowerBound)
         flash(false)
     }
 

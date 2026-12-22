@@ -10,12 +10,12 @@ struct Rank: Equatable {
 
     /// Every rank from lowest to highest; the ranges cover 1...GameSession.maxLevel with no gaps.
     static let ladder: [Rank] = [
-        Rank(title: "Spark", levels: 1...3),
-        Rank(title: "Glow", levels: 4...6),
-        Rank(title: "Ember", levels: 7...10),
-        Rank(title: "Flame", levels: 11...14),
-        Rank(title: "Blaze", levels: 15...18),
-        Rank(title: "Zenith", levels: 19...20),
+        Rank(title: String(localized: "Spark"), levels: 1...3),
+        Rank(title: String(localized: "Glow"), levels: 4...6),
+        Rank(title: String(localized: "Ember"), levels: 7...10),
+        Rank(title: String(localized: "Flame"), levels: 11...14),
+        Rank(title: String(localized: "Blaze"), levels: 15...18),
+        Rank(title: String(localized: "Zenith"), levels: 19...20),
     ]
 
     /// The rank a level falls in. Levels outside 1...20 are clamped.
@@ -41,14 +41,14 @@ struct PlayerTitle: Equatable {
 
     /// Every title from lowest to highest; thresholds strictly increase from 0.
     static let ladder: [PlayerTitle] = [
-        PlayerTitle(title: "Newcomer", minClimbed: 0),
-        PlayerTitle(title: "Tinkerer", minClimbed: 5),
-        PlayerTitle(title: "Solver", minClimbed: 20),
-        PlayerTitle(title: "Tactician", minClimbed: 50),
-        PlayerTitle(title: "Strategist", minClimbed: 100),
-        PlayerTitle(title: "Virtuoso", minClimbed: 175),
-        PlayerTitle(title: "Maestro", minClimbed: 275),
-        PlayerTitle(title: "Luminary", minClimbed: 400),
+        PlayerTitle(title: String(localized: "Newcomer"), minClimbed: 0),
+        PlayerTitle(title: String(localized: "Tinkerer"), minClimbed: 5),
+        PlayerTitle(title: String(localized: "Solver"), minClimbed: 20),
+        PlayerTitle(title: String(localized: "Tactician"), minClimbed: 50),
+        PlayerTitle(title: String(localized: "Strategist"), minClimbed: 100),
+        PlayerTitle(title: String(localized: "Virtuoso"), minClimbed: 175),
+        PlayerTitle(title: String(localized: "Maestro"), minClimbed: 275),
+        PlayerTitle(title: String(localized: "Luminary"), minClimbed: 400),
     ]
 
     /// Title progress from the stored rounds of the catalog's games.
@@ -150,34 +150,34 @@ enum Badges {
         let areaCount = Area.allCases.count
 
         return [
-            Badge(id: "first-round", title: "Opening Move", detail: "Finish your first round.",
+            Badge(id: "first-round", title: String(localized: "Opening Move"), detail: String(localized: "Finish your first round."),
                   progress: rounds, goal: 1),
-            Badge(id: "all-areas", title: "Full Spread", detail: "Play a round in every area.",
+            Badge(id: "all-areas", title: String(localized: "Full Spread"), detail: String(localized: "Play a round in every area."),
                   progress: areasPlayed.count, goal: areaCount),
-            Badge(id: "all-games", title: "Full Roster", detail: "Play every game at least once.",
+            Badge(id: "all-games", title: String(localized: "Full Roster"), detail: String(localized: "Play every game at least once."),
                   progress: byGame.count, goal: games.count),
-            Badge(id: "streak-3", title: "Three Days Running", detail: "Play on 3 days in a row.",
+            Badge(id: "streak-3", title: String(localized: "Three Days Running"), detail: String(localized: "Play on 3 days in a row."),
                   progress: longest, goal: 3),
-            Badge(id: "streak-7", title: "Full Week", detail: "Play on 7 days in a row.",
+            Badge(id: "streak-7", title: String(localized: "Full Week"), detail: String(localized: "Play on 7 days in a row."),
                   progress: longest, goal: 7),
-            Badge(id: "streak-30", title: "Thirty Straight", detail: "Play on 30 days in a row.",
+            Badge(id: "streak-30", title: String(localized: "Thirty Straight"), detail: String(localized: "Play on 30 days in a row."),
                   progress: longest, goal: 30),
-            Badge(id: "rank-flame", title: "Torchbearer",
-                  detail: "Reach \(flame.title) (level \(flame.levels.lowerBound)) in any round.",
+            Badge(id: "rank-flame", title: String(localized: "Torchbearer"),
+                  detail: String(localized: "Reach \(flame.title) (level \(flame.levels.lowerBound)) in any round."),
                   progress: topLevel >= flame.levels.lowerBound ? 1 : 0, goal: 1),
-            Badge(id: "rank-zenith", title: "Summit",
-                  detail: "Reach \(zenith.title) (level \(zenith.levels.lowerBound)) in any round.",
+            Badge(id: "rank-zenith", title: String(localized: "Summit"),
+                  detail: String(localized: "Reach \(zenith.title) (level \(zenith.levels.lowerBound)) in any round."),
                   progress: topLevel >= zenith.levels.lowerBound ? 1 : 0, goal: 1),
-            Badge(id: "flame-every-area", title: "Wildfire",
-                  detail: "Reach \(flame.title) in a round of every area.",
+            Badge(id: "flame-every-area", title: String(localized: "Wildfire"),
+                  detail: String(localized: "Reach \(flame.title) in a round of every area."),
                   progress: flameAreas.count, goal: areaCount),
-            Badge(id: "rounds-100", title: "Hundred Rounds", detail: "Finish 100 rounds.",
+            Badge(id: "rounds-100", title: String(localized: "Hundred Rounds"), detail: String(localized: "Finish 100 rounds."),
                   progress: rounds, goal: 100),
-            Badge(id: "best-x3", title: "Rising Tide",
-                  detail: "Beat your best score in a game three rounds running.",
+            Badge(id: "best-x3", title: String(localized: "Rising Tide"),
+                  detail: String(localized: "Beat your best score in a game three rounds running."),
                   progress: bestRun, goal: 3),
-            Badge(id: "spotless", title: "Spotless",
-                  detail: "Finish a round with 10 or more correct and no misses.",
+            Badge(id: "spotless", title: String(localized: "Spotless"),
+                  detail: String(localized: "Finish a round with 10 or more correct and no misses."),
                   progress: spotless, goal: 1),
         ]
     }

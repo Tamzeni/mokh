@@ -52,7 +52,7 @@ enum SwipeDirection: CaseIterable, Hashable {
 /// drag heads that way.
 struct SwipeSurface<Card: View>: View {
     var directions: Set<SwipeDirection> = [.left, .right]
-    var labels: [SwipeDirection: String] = [:]
+    var labels: [SwipeDirection: LocalizedStringKey] = [:]
     var tint: Color = .accentColor
     var isEnabled = true
     var commit: CGFloat = 56

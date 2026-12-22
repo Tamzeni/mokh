@@ -15,6 +15,7 @@ struct GamePlayView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Query private var records: [PlayRecord]
     @AppStorage private var seenHowTo: Bool
+    @AppStorage(Difficulty.storageKey) private var difficulty: Difficulty = .easy
 
     @State private var stage: Stage = .countdown
     @State private var session = GameSession()
@@ -30,7 +31,7 @@ struct GamePlayView: View {
 
     var body: some View {
         ZStack {
-            Backdrop(tint: game.area.color)
+            game.backdrop
             // Only the countdown and the board scale with the window; how-to and results lay out as a readable column.
             switch stage {
             case .howTo:
@@ -39,7 +40,7 @@ struct GamePlayView: View {
                     begin(practice: wantsPractice)
                 }
             case .countdown:
-                CountdownView(color: game.area.color, label: practice ? "Warm-up" : game.name) {
+                CountdownView(color: game.tint, label: practice ? String(localized: "Warm-up") : game.name) {
                     stage = .playing
                     session.start()
                     // Ask UIKit, not the environment: a cover presented at launch can hold a stale scenePhase.
@@ -50,7 +51,7 @@ struct GamePlayView: View {
             case .playing:
                 playing.gameStage()
             case .results:
-                ResultsView(game: game, session: session, earlier: earlier,
+                ResultsView(game: game, session: session, earlier: earlier, difficulty: difficulty,
                             again: { begin(practice: false) }, done: { dismiss() })
             }
         }
@@ -68,6 +69,8 @@ struct GamePlayView: View {
                     .id(session.id)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .allowsHitTesting(session.isRunning)
+                    // Left and right are part of the rules, so boards never mirror in Arabic or Hebrew.
+                    .environment(\.layoutDirection, .leftToRight)
                 FeedbackFlash(feedback: session.feedback)
                 if session.phase == .paused {
                     PauseOverlay(resume: { session.resume() },
@@ -81,7 +84,7 @@ struct GamePlayView: View {
                                 showHowTo = false
                                 session.resume()
                             }
-                            .background(Backdrop(tint: game.area.color))
+                            .background(game.backdrop)
                         }
                         .unscaled()
                 }
@@ -93,8 +96,11 @@ struct GamePlayView: View {
         self.practice = practice
         earlier = records.map(\.play)
         session = practice
-            ? GameSession(duration: Launch.uiTest ? 2 : 20, isPractice: true)
-            : GameSession(duration: Launch.roundSeconds ?? (Launch.uiTest ? 5 : game.duration), startLevel: Launch.startLevel ?? Stats.level(for: earlier))
+            ? GameSession(duration: Launch.uiTest ? 2 : 20, startLevel: difficulty.levels.lowerBound, isPractice: true, band: difficulty.levels)
+            : GameSession(duration: Launch.roundSeconds ?? (Launch.uiTest ? 5 : game.duration), 
+                          startLevel: Launch.startLevel ?? difficulty.startLevel(saved: Stats.level(for: earlier)),
+                          // `-level` may ask for any level, so it plays without a band.
+                          band: Launch.startLevel == nil ? difficulty.levels : 1...GameSession.maxLevel)
         stage = .countdown
     }
 
@@ -107,7 +113,7 @@ struct GamePlayView: View {
         }
         context.insert(PlayRecord(gameID: game.id, score: session.score, correct: session.correctCount,
                                   wrong: session.wrongCount, peakLevel: session.peakLevel,
-                                  endLevel: session.level, bestStreak: session.bestStreak))
+                                  endLevel: session.level, bestStreak: session.bestStreak, difficulty: difficulty))
         try? context.save()
         stage = .results
     }
@@ -248,9 +254,9 @@ struct GameHUD: View {
                         .accessibilityIdentifier("hud.score")
                     Text(session.isPractice ? "WARM-UP" : "LEVEL \(session.level)")
                         .font(Theme.text(.caption2, .heavy))
-                        .foregroundStyle(game.area.ink)
+                        .foregroundStyle(game.ink)
                         .padding(.horizontal, 8).padding(.vertical, 2)
-                        .background(game.area.color.opacity(0.14), in: Capsule())
+                        .background(game.tint.opacity(0.14), in: Capsule())
                         .contentTransition(.numericText())
                         .animation(Theme.motion(.snappy), value: session.level)
                 }
@@ -264,9 +270,9 @@ struct GameHUD: View {
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.primary.opacity(0.08))
-                    Capsule().fill(Theme.gradient(game.area.color))
+                    Capsule().fill(Theme.gradient(game.tint))
                         .frame(width: max(8, g.size.width * (1 - session.progress)))
-                        .shadow(color: game.area.color.opacity(0.5), radius: 4)
+                        .shadow(color: game.tint.opacity(0.5), radius: 4)
                 }
             }
             .frame(height: 8)
@@ -386,9 +392,9 @@ struct HowToView: View {
             }
             .foregroundStyle(.primary)
             Text(game.name).font(Theme.title(30))
-            Text(game.area.title.uppercased())
+            Text(game.area.title).textCase(.uppercase)
                 .font(Theme.text(.caption, .bold))
-                .foregroundStyle(game.area.ink)
+                .foregroundStyle(game.ink)
             TabView(selection: $page) {
                 ForEach(Array(game.howTo.enumerated()), id: \.offset) { i, step in
                     // Centred when it fits; scrolls when large text makes it taller than the card.
@@ -407,15 +413,16 @@ struct HowToView: View {
             .indexViewStyle(.page(backgroundDisplayMode: .always))
             if page < game.howTo.count - 1 {
                 Button("Next") { withAnimation(Theme.motion(.default)) { page += 1 } }
-                    .buttonStyle(ChoiceButtonStyle(tint: game.area.color))
+                    .buttonStyle(ChoiceButtonStyle(tint: game.tint))
                     .accessibilityIdentifier("howto.next")
             } else {
                 Button(firstTime ? "Warm up first" : "Warm-up") { start(true) }
-                    .buttonStyle(ChoiceButtonStyle(tint: game.area.color))
+                    .buttonStyle(ChoiceButtonStyle(tint: game.tint))
                     .accessibilityIdentifier("howto.practice")
             }
             Button(firstTime ? "Jump straight in" : "Play") { start(false) }
                 .font(Theme.text(.body, .bold))
+                .foregroundStyle(game.ink)
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("howto.play")
         }
@@ -425,12 +432,18 @@ struct HowToView: View {
 
     private func stepContent(_ step: HowToStep) -> some View {
         VStack(spacing: 20) {
-            Image(systemName: step.symbol)
-                .font(.system(size: 54, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 124, height: 124)
-                .background(Theme.gradient(game.area.color), in: Circle())
-                .shadow(color: game.area.color.opacity(0.4), radius: 14, y: 8)
+            Group {
+                if step == game.howTo.first, game.art != nil {
+                    game.icon(124)
+                } else {
+                    Image(systemName: step.symbol)
+                        .font(.system(size: 54, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 124, height: 124)
+                        .background(Theme.gradient(game.tint), in: Circle())
+                }
+            }
+                .shadow(color: game.tint.opacity(0.4), radius: 14, y: 8)
             Text(step.title).font(Theme.text(.title2, .bold))
                 .multilineTextAlignment(.center)
             Text(step.text)
@@ -451,6 +464,7 @@ struct ResultsView: View {
     let session: GameSession
     /// Rounds of this game before the one just played.
     let earlier: [Play]
+    let difficulty: Difficulty
     let again: () -> Void
     let done: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -463,16 +477,17 @@ struct ResultsView: View {
     private var levels: (before: Int, after: Int) {
         (Stats.level(for: earlier),
          Stats.level(for: earlier + [Play(gameID: game.id, date: .now, score: session.score,
-                                          peakLevel: session.peakLevel, endLevel: session.level)]))
+                                          peakLevel: session.peakLevel, endLevel: session.level,
+                                          difficulty: difficulty)]))
     }
 
     /// The results headline: reacts to the round against the player's own history only.
     static func headline(first: Bool, isBest: Bool, levelChange: Int) -> (text: String, symbol: String) {
-        if first { return ("First round on the board", "flag.checkered") }
-        if isBest { return levelChange > 0 ? ("New best and a level up", "trophy.fill") : ("New personal best", "trophy.fill") }
-        if levelChange > 0 { return ("Level up. It gets tougher.", "arrow.up.circle.fill") }
-        if levelChange < 0 { return ("Down a level. Win it back.", "arrow.down.circle.fill") }
-        return ("Round in the books", "checkmark.circle.fill")
+        if first { return (String(localized: "First round on the board"), "flag.checkered") }
+        if isBest { return levelChange > 0 ? (String(localized: "New best and a level up"), "trophy.fill") : (String(localized: "New personal best"), "trophy.fill") }
+        if levelChange > 0 { return (String(localized: "Level up. It gets tougher."), "arrow.up.circle.fill") }
+        if levelChange < 0 { return (String(localized: "Down a level. Win it back."), "arrow.down.circle.fill") }
+        return (String(localized: "Round in the books"), "checkmark.circle.fill")
     }
 
     private var levelChange: some View {
@@ -490,7 +505,7 @@ struct ResultsView: View {
         .padding(.horizontal, 14).padding(.vertical, 8)
         .background(Theme.card, in: Capsule())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel((after == before ? "Level \(before)" : "Level \(before) to \(after)") + ", rank \(Rank.rank(forLevel: after).title)")
+        .accessibilityLabel(after == before ? "Level \(before), rank \(Rank.rank(forLevel: after).title)" : "Level \(before) to \(after), rank \(Rank.rank(forLevel: after).title)")
         .accessibilityIdentifier("results.level")
         .changeEffect(.shine, value: revealed, isEnabled: after > before && !reduceMotion)
     }
@@ -506,13 +521,13 @@ struct ResultsView: View {
                 let head = Self.headline(first: earlier.isEmpty, isBest: isBest, levelChange: levels.after - levels.before)
                 Label(head.text, systemImage: head.symbol)
                     .font(Theme.text(.body, .bold))
-                    .foregroundStyle(game.area.ink)
+                    .foregroundStyle(game.ink)
                 ZStack {
-                    Circle().stroke(game.area.color.opacity(0.15), lineWidth: 14)
+                    Circle().stroke(game.tint.opacity(0.15), lineWidth: 14)
                     Circle().trim(from: 0, to: revealed ? index / 1000 : 0)
-                        .stroke(Theme.gradient(game.area.color), style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                        .stroke(Theme.gradient(game.tint), style: StrokeStyle(lineWidth: 14, lineCap: .round))
                         .rotationEffect(.degrees(-90))
-                        .shadow(color: game.area.color.opacity(0.4), radius: 6)
+                        .shadow(color: game.tint.opacity(0.4), radius: 6)
                     VStack(spacing: 0) {
                         Text("\(revealed ? session.score : 0)")
                             .font(Theme.number(54))
@@ -522,7 +537,7 @@ struct ResultsView: View {
                             .accessibilityIdentifier("results.score")
                         Text("Rating \(Int(index.rounded()))")
                             .font(Theme.body(16).weight(.bold))
-                            .foregroundStyle(game.area.ink)
+                            .foregroundStyle(game.ink)
                     }
                     .padding(.horizontal, 26)
                 }
@@ -539,13 +554,17 @@ struct ResultsView: View {
                     stat("Misses", "\(session.wrongCount)")
                     stat("All-time best", "\(max(best ?? 0, session.score))")
                 }
+                Text("+\(Difficulty.points(score: session.score, refScore: game.refScore)) points on \(difficulty.title)")
+                    .font(Theme.text(.subheadline, .bold))
+                    .foregroundStyle(game.ink)
+                    .accessibilityIdentifier("results.points")
                 if let p = Stats.percentile(of: session.score, among: earlier) {
                     Text("Beats or ties \(p)% of your earlier rounds")
                         .font(Theme.text(.footnote))
                         .foregroundStyle(.secondary)
                 }
                 Button("Play again", action: again)
-                    .buttonStyle(ChoiceButtonStyle(tint: game.area.color))
+                    .buttonStyle(ChoiceButtonStyle(tint: game.tint))
                     .accessibilityIdentifier("results.again")
                     // The end-to-end test pokes the screen at random while a round runs; a late poke on
                     // Play again would play a game twice and throw off its round count.
@@ -566,7 +585,7 @@ struct ResultsView: View {
         .sensoryFeedback(.success, trigger: revealed)
     }
 
-    private func stat(_ title: String, _ value: String) -> some View {
+    private func stat(_ title: LocalizedStringKey, _ value: String) -> some View {
         VStack(spacing: 4) {
             Text(value).font(Theme.number(22))
             Text(title).font(Theme.text(.caption)).foregroundStyle(.secondary)
