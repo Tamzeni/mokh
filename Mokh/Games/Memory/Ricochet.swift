@@ -21,8 +21,159 @@ extension GameInfo {
         // ~11 trials of ~5.3 s, 3 per level, measured mean walls hit 1.12/1.10/1.23/2.09 at L1-L4:
         // 12*(3*1*1.12 + 3*2*1.10 + 3*3*1.23 + 2*4*2.09) = 12*37.7 = 453, minus a miss
         refScore: 420,
-        makeView: { AnyView(RicochetView(session: $0)) }
+        makeView: { AnyView(RicochetView(session: $0)) },
+        art: GameArt(tint: Color(rgb: 0x1C479A), ink: .dual(0x17356F, 0xA9CBFF),
+                     backdrop: { GlasshouseBackdrop() }, icon: { GlasshouseIcon() })
     )
+}
+
+// MARK: - World: a glasshouse at night
+
+/// The round-shouldered end wall of a glasshouse with the moon outside, and a potting bench along the bottom.
+/// The frame is only uprights, level bars and wide curves: a straight slanted line would read as a wall to remember.
+/// Everything is sized by the short side and pinned to an edge, so it fits a card header and an iPad alike.
+private struct GlasshouseBackdrop: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        LinearGradient(colors: [tone(0xE6EEF9, 0x0A1530), tone(0xCFDDF0, 0x10244A)], startPoint: .top, endPoint: .bottom)
+            .overlay { Canvas { ctx, size in draw(ctx, size) } }
+    }
+
+    private func tone(_ light: UInt32, _ dark: UInt32) -> Color { Color(rgb: scheme == .dark ? dark : light) }
+
+    private func draw(_ ctx: GraphicsContext, _ size: CGSize) {
+        let w = size.width, h = size.height, u = min(w, h)
+        let bar = tone(0xB9CBE3, 0x243E6B), bench = tone(0x9DB4D3, 0x2C4877), clay = tone(0xC9B3AE, 0x4A4159)
+        let leafy = tone(0x93B5BE, 0x1D4A5C), shade = tone(0x7FA3B2, 0x163A4C)
+
+        // The round-shouldered end wall, and the night seen through its glass.
+        let transom: CGFloat = 0.33 * u
+        func arch(_ inset: CGFloat) -> Path {
+            Path(roundedRect: CGRect(x: inset * u, y: inset * u, width: w - 2 * inset * u, height: h + u), cornerRadius: (0.33 - inset) * u)
+        }
+        var glass = ctx
+        glass.clip(to: arch(0.03))
+        glass.fill(Path(CGRect(x: 0, y: 0, width: w, height: h)),
+                   with: .linearGradient(Gradient(colors: [tone(0xF1F6FD, 0x0D1D40), tone(0xDCE8F6, 0x17325F)]),
+                                         startPoint: .zero, endPoint: CGPoint(x: 0, y: h)))
+        let moon = CGPoint(x: w - 0.14 * u, y: 0.43 * u), pale = tone(0xFFFFFF, 0x8FAEDD)
+        glass.fill(Path(ellipseIn: CGRect(x: moon.x - 0.3 * u, y: moon.y - 0.3 * u, width: 0.6 * u, height: 0.6 * u)),
+                   with: .radialGradient(Gradient(colors: [pale.opacity(0.45), pale.opacity(0)]), center: moon, startRadius: 0, endRadius: 0.3 * u))
+        glass.fill(Path(ellipseIn: CGRect(x: moon.x - 0.075 * u, y: moon.y - 0.075 * u, width: 0.15 * u, height: 0.15 * u)),
+                   with: .color(tone(0xFFFDF3, 0xBFD2F0)))
+        let hills: [(x: CGFloat, rise: CGFloat, color: Color)] = [(0.2, 0.34, tone(0xCBDAED, 0x132A52)), (0.85, 0.27, tone(0xBFD1E7, 0x112547))]
+        for hill in hills {
+            glass.fill(Path(ellipseIn: CGRect(x: hill.x * w - 0.6 * w, y: h - hill.rise * u, width: 1.2 * w, height: 0.6 * u)), with: .color(hill.color))
+        }
+
+        // Glazing: two level bars, with uprights below the first so nothing crosses the score.
+        var glazing = Path()
+        var x: CGFloat = 0.1 * u
+        while x < w / 2 {
+            for side in [w / 2 - x, w / 2 + x] {
+                glazing.addLines([CGPoint(x: side, y: transom), CGPoint(x: side, y: h)])
+            }
+            x += 0.2 * u
+        }
+        for y in [transom, h - 0.32 * u] {
+            glazing.addLines([CGPoint(x: 0, y: y), CGPoint(x: w, y: y)])
+        }
+        glass.stroke(glazing, with: .color(bar), lineWidth: 0.007 * u)
+        ctx.stroke(arch(0.03), with: .color(bar), lineWidth: 0.018 * u)
+
+        // The bench, on square legs.
+        let shelf: CGFloat = h - 0.075 * u
+        ctx.fill(Path(CGRect(x: 0, y: shelf, width: w, height: 0.075 * u)), with: .color(tone(0xB4C8E1, 0x14294F)))
+        ctx.fill(Path(CGRect(x: 0, y: shelf, width: w, height: 0.02 * u)), with: .color(bench))
+        for x in [0.12 * u, w / 2 - 0.015 * u, w - 0.15 * u] {
+            ctx.fill(Path(CGRect(x: x, y: shelf, width: 0.03 * u, height: 0.075 * u)), with: .color(bench))
+        }
+
+        // Pots on the bench: x from the nearest side, pot width, then leaves as tip, sideways bend and width.
+        let broad: [(tip: CGPoint, bend: CGFloat, width: CGFloat)] = [
+            (CGPoint(x: -0.13, y: 0.13), 0.05, 0.05), (CGPoint(x: 0.15, y: 0.1), -0.05, 0.05), (CGPoint(x: -0.07, y: 0.25), 0.03, 0.055),
+            (CGPoint(x: 0.1, y: 0.22), -0.03, 0.055), (CGPoint(x: 0.01, y: 0.33), 0.01, 0.06)]
+        let arching: [(tip: CGPoint, bend: CGFloat, width: CGFloat)] = [
+            (CGPoint(x: -0.2, y: 0.05), 0.13, 0.025), (CGPoint(x: 0.17, y: 0.06), -0.13, 0.025), (CGPoint(x: -0.17, y: 0.19), 0.1, 0.028),
+            (CGPoint(x: 0.14, y: 0.2), -0.1, 0.028), (CGPoint(x: -0.05, y: 0.31), 0.04, 0.03)]
+        let sprout: [(tip: CGPoint, bend: CGFloat, width: CGFloat)] = [
+            (CGPoint(x: -0.035, y: 0.05), 0.015, 0.022), (CGPoint(x: 0.035, y: 0.055), -0.015, 0.022)]
+        let plants = [(x: 0.13 * u, pot: CGFloat(0.12), leaves: broad), (x: w - 0.15 * u, pot: 0.11, leaves: arching),
+                      (x: w / 2 - 0.1 * u, pot: 0.06, leaves: sprout), (x: w / 2 + 0.1 * u, pot: 0.06, leaves: sprout)]
+        for plant in plants {
+            let pot: CGFloat = plant.pot
+            let place = CGAffineTransform(a: u, b: 0, c: 0, d: -u, tx: plant.x, ty: shelf - 0.8 * pot * u)
+            for (i, leaf) in plant.leaves.enumerated() {
+                ctx.fill(blade(to: leaf.tip, bend: leaf.bend, width: leaf.width).applying(place), with: .color(i % 2 == 0 ? shade : leafy))
+            }
+            var body = Path(roundedRect: CGRect(x: -0.5 * pot, y: -0.2 * pot, width: pot, height: 0.24 * pot), cornerRadius: 0.05 * pot)
+            body.addLines([CGPoint(x: -0.42 * pot, y: -0.2 * pot), CGPoint(x: 0.42 * pot, y: -0.2 * pot),
+                           CGPoint(x: 0.32 * pot, y: -0.8 * pot), CGPoint(x: -0.32 * pot, y: -0.8 * pot)])
+            body.closeSubpath()
+            ctx.fill(body.applying(place), with: .color(clay))
+        }
+
+        // A bell jar over the seedling on the left.
+        let jar = CGRect(x: w / 2 - 0.16 * u, y: shelf - 0.15 * u, width: 0.12 * u, height: 0.15 * u)
+        var bell = Path()
+        bell.move(to: CGPoint(x: jar.minX, y: jar.maxY))
+        bell.addCurve(to: CGPoint(x: jar.maxX, y: jar.maxY), control1: CGPoint(x: jar.minX, y: jar.minY - 0.05 * u),
+                      control2: CGPoint(x: jar.maxX, y: jar.minY - 0.05 * u))
+        bell.closeSubpath()
+        ctx.fill(bell, with: .color(pale.opacity(0.22)))
+        ctx.stroke(bell, with: .color(bench), lineWidth: 0.005 * u)
+    }
+
+    /// A curved leaf from the origin to `tip`.
+    private func blade(to tip: CGPoint, bend: CGFloat, width: CGFloat) -> Path {
+        let length: CGFloat = max(hypot(tip.x, tip.y), 0.001)
+        let nx: CGFloat = tip.y / length, ny: CGFloat = -tip.x / length
+        func control(_ off: CGFloat) -> CGPoint { CGPoint(x: tip.x / 2 + nx * off, y: tip.y / 2 + ny * off) }
+        var p = Path()
+        p.move(to: .zero)
+        p.addQuadCurve(to: tip, control: control(-bend - width))
+        p.addQuadCurve(to: .zero, control: control(-bend + width))
+        return p
+    }
+}
+
+/// A round-roofed glasshouse lit from inside, with one plant in it and the moon behind, on a midnight tile.
+private struct GlasshouseIcon: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let s: CGFloat = min(size.width, size.height)
+            let scale = CGAffineTransform(scaleX: s, y: s)
+            let night = Color(rgb: 0x0E2453)
+            let tile = Path(roundedRect: CGRect(x: 0, y: 0, width: s, height: s), cornerRadius: 0.24 * s, style: .continuous)
+            ctx.fill(tile, with: .linearGradient(Gradient(colors: [Color(rgb: 0x2A5DB8), Color(rgb: 0x0C1F4B)]),
+                                                 startPoint: .zero, endPoint: CGPoint(x: s, y: s)))
+            ctx.fill(Path(ellipseIn: CGRect(x: 0.64, y: 0.1, width: 0.24, height: 0.24).applying(scale)), with: .color(Color(rgb: 0xDCE9FF)))
+
+            func house(_ half: CGFloat) -> Path {
+                var p = Path()
+                p.move(to: CGPoint(x: 0.5 - half, y: 0.8))
+                p.addLine(to: CGPoint(x: 0.5 - half, y: 0.54))
+                p.addCurve(to: CGPoint(x: 0.5 + half, y: 0.54), control1: CGPoint(x: 0.5 - half, y: 0.12), control2: CGPoint(x: 0.5 + half, y: 0.12))
+                p.addLine(to: CGPoint(x: 0.5 + half, y: 0.8))
+                return p.applying(scale)
+            }
+            ctx.fill(house(0.35), with: .linearGradient(Gradient(colors: [Color(rgb: 0xFFF3C9), Color(rgb: 0xFFC768)]),
+                                                        startPoint: CGPoint(x: 0, y: 0.22 * s), endPoint: CGPoint(x: 0, y: 0.8 * s)))
+            var plant = Path()
+            for side in [CGFloat(-1), 1] {
+                plant.move(to: CGPoint(x: 0.5, y: 0.72))
+                plant.addQuadCurve(to: CGPoint(x: 0.5 + side * 0.2, y: 0.45), control: CGPoint(x: 0.5 + side * 0.03, y: 0.47))
+                plant.addQuadCurve(to: CGPoint(x: 0.5, y: 0.72), control: CGPoint(x: 0.5 + side * 0.22, y: 0.68))
+            }
+            ctx.fill(plant.applying(scale), with: .color(Color(rgb: 0x1F6A6B)))
+            ctx.fill(Path(CGRect(x: 0.48, y: 0.64, width: 0.04, height: 0.16)).applying(scale), with: .color(Color(rgb: 0x1F6A6B)))
+            ctx.stroke(house(0.35), with: .color(night), lineWidth: 0.05 * s)
+            ctx.stroke(house(0.24), with: .color(night.opacity(0.75)), lineWidth: 0.025 * s)
+            ctx.fill(Path(roundedRect: CGRect(x: 0.09, y: 0.78, width: 0.82, height: 0.08), cornerRadius: 0.03).applying(scale),
+                     with: .color(Color(rgb: 0xDCE9FF)))
+        }
+    }
 }
 
 struct RicochetLogic {
@@ -132,7 +283,13 @@ struct RicochetView: View {
     @State private var round = 0
     @State private var rest = 0.0
 
-    private let ballColor = Area.memory.color
+    /// The ball and its trail are lamp amber: the only warm thing on the board, so neither blends into the blue walls.
+    private let ballColor = Color.dual(0xC05A00, 0xFFBE55)
+    /// Entry port: the same amber, dark enough for its white arrow in both modes.
+    private let entryColor = Color(rgb: 0xB85600)
+    private let frameColor = Color.dual(0xF6F9FE, 0x243F6E)
+    private let barColor = Color.dual(0x9DB2CE, 0x3D5C90)
+    private let wallColor = Color.dual(0x0F2453, 0xF2F7FF)
     /// Depth of the port ring. With 7 columns on a 385 pt board each port is (385 - 68) / 7 = 45 pt
     /// along the edge; its hit area reaches 44 pt deep by overlapping the board's outer cells.
     private let ring: CGFloat = 34
@@ -145,8 +302,8 @@ struct RicochetView: View {
                 .foregroundStyle(.primary)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 5)
-                .background(Area.memory.color.opacity(0.14), in: Capsule())
-                .overlay(Capsule().strokeBorder(Area.memory.color.opacity(0.25), lineWidth: 1))
+                .background(Theme.card, in: Capsule())
+                .overlay(Capsule().strokeBorder(GameInfo.ricochet.ink.opacity(0.4), lineWidth: 1))
                 .frame(height: 32)
             GeometryReader { geo in
                 if let trial {
@@ -162,9 +319,9 @@ struct RicochetView: View {
 
     private var prompt: String {
         switch stage {
-        case .memorise: return "Learn the walls"
-        case .predict: return "Where does the ball roll out?"
-        case .reveal: return picked == trial?.exit ? "Spot on" : "It rolled out here"
+        case .memorise: return String(localized: "Learn the walls")
+        case .predict: return String(localized: "Where does the ball roll out?")
+        case .reveal: return picked == trial?.exit ? String(localized: "Spot on") : String(localized: "It rolled out here")
         }
     }
 
@@ -179,20 +336,7 @@ struct RicochetView: View {
         let route = [portCenter(t.entry, n: n, c: c)] + t.path.map(center) + [portCenter(t.exit, n: n, c: c)]
         let ball = c * 0.36
         return ZStack {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Theme.card)
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.06), lineWidth: 1))
-                .shadow(color: .black.opacity(0.08), radius: 10, y: 4)
-                .frame(width: grid, height: grid)
-                .position(x: total / 2, y: total / 2)
-            Path { p in
-                for i in 1..<n {
-                    let o = ring + CGFloat(i) * c
-                    p.move(to: CGPoint(x: o, y: ring)); p.addLine(to: CGPoint(x: o, y: ring + grid))
-                    p.move(to: CGPoint(x: ring, y: o)); p.addLine(to: CGPoint(x: ring + grid, y: o))
-                }
-            }
-            .stroke(Color.secondary.opacity(0.2), style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
+            sash(n: n, c: c, total: total)
             Path { p in
                 let h = c * 0.32
                 for (cell, w) in t.walls {
@@ -201,11 +345,9 @@ struct RicochetView: View {
                     p.addLine(to: CGPoint(x: o.x + h, y: w == .slash ? o.y - h : o.y + h))
                 }
             }
-            // Walls as solid bars: lit to dark along their length, with a small drop shadow.
-            .stroke(LinearGradient(colors: [Color.primary.opacity(0.62), Color.primary.opacity(0.85)],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing),
-                    style: StrokeStyle(lineWidth: max(5, c * 0.13), lineCap: .round))
-            .shadow(color: .black.opacity(0.2), radius: 2, y: 1.5)
+            // Walls as solid bars in the strongest contrast on the board. Only this path ever draws them.
+            .stroke(wallColor, style: StrokeStyle(lineWidth: max(6, c * 0.15), lineCap: .round))
+            .shadow(color: .black.opacity(0.25), radius: 2, y: 1.5)
             .opacity(stage == .predict ? 0 : 1)
             // The trail: a wide faint stroke for a glow, a thinner gradient core on top.
             // `.trim` (not trimmedPath) so the trail animates with `roll`.
@@ -225,6 +367,25 @@ struct RicochetView: View {
             ForEach(0..<4 * n, id: \.self) { p in port(p, t, c: c, total: total) }
         }
         .frame(width: total, height: total)
+    }
+
+    /// The board seen from above: one glass pane per cell in a painted sash. Every pane is the same, and all lines
+    /// are level or upright, so the empty board says nothing about where the walls were.
+    private func sash(n: Int, c: CGFloat, total: CGFloat) -> some View {
+        let s = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        return ZStack {
+            s.fill(frameColor)
+                .shadow(color: .black.opacity(0.14), radius: 10, y: 4)
+                .overlay(s.strokeBorder(barColor, lineWidth: 1.5))
+            Rectangle().fill(barColor).padding(ring - 2)
+            Path { p in
+                for cell in 0..<n * n {
+                    let pane = CGRect(x: ring + CGFloat(cell % n) * c, y: ring + CGFloat(cell / n) * c, width: c, height: c)
+                    p.addRoundedRect(in: pane.insetBy(dx: 1, dy: 1), cornerSize: CGSize(width: 3, height: 3))
+                }
+            }
+            .fill(LinearGradient(colors: [.dual(0xEDF4FD, 0x1A3159), .dual(0xD6E4F5, 0x112242)], startPoint: .top, endPoint: .bottom))
+        }
     }
 
     private func portCenter(_ p: Int, n: Int, c: CGFloat) -> CGPoint {
@@ -269,9 +430,10 @@ struct RicochetView: View {
                                     .shadow(color: .black.opacity(0.2), radius: 1, y: 1)
                             }
                     } else {
-                        // An idle port: a shallow well.
-                        s.fill(Color.primary.opacity(0.08))
-                            .overlay(s.strokeBorder(Color.primary.opacity(0.10), lineWidth: 1))
+                        // An idle port: a closed louvre vent, the same on every side.
+                        s.fill(Color.dual(0xD3E0F1, 0x15294D))
+                            .overlay(Louvres().stroke(barColor, style: StrokeStyle(lineWidth: 2, lineCap: .round)))
+                            .overlay(s.strokeBorder(Color.dual(0x6F88AC, 0x7391C4), lineWidth: 1))
                     }
                 }
                 .frame(width: mark, height: mark)
@@ -293,7 +455,27 @@ struct RicochetView: View {
         .frame(width: vertical ? c : hit, height: vertical ? hit : c)
         .position(x: x, y: y)
         .accessibilityIdentifier("port.\(p)")
-        .accessibilityLabel(["Top", "Right", "Bottom", "Left"][side] + " edge, spot \(p % n + 1)")
+        .accessibilityLabel(portLabel(side: side, spot: p % n + 1))
+    }
+
+    private func portLabel(side: Int, spot: Int) -> String {
+        switch side {
+        case 0: return String(localized: "Top edge, spot \(spot)")
+        case 1: return String(localized: "Right edge, spot \(spot)")
+        case 2: return String(localized: "Bottom edge, spot \(spot)")
+        default: return String(localized: "Left edge, spot \(spot)")
+        }
+    }
+
+    private struct Louvres: Shape {
+        func path(in rect: CGRect) -> Path {
+            var p = Path()
+            for f in [CGFloat(0.3), 0.5, 0.7] {
+                p.move(to: CGPoint(x: rect.minX + 0.24 * rect.width, y: rect.minY + f * rect.height))
+                p.addLine(to: CGPoint(x: rect.maxX - 0.24 * rect.width, y: rect.minY + f * rect.height))
+            }
+            return p
+        }
     }
 
     private func portStyle(_ p: Int, _ t: RicochetLogic.Trial) -> (fill: Color, symbol: String?) {
@@ -302,7 +484,7 @@ struct RicochetView: View {
             if p == picked { return (Theme.bad, "xmark") }
         }
         if p == t.entry && (stage != .memorise || t.showsEntryEarly) {
-            return (ballColor, ["arrow.down", "arrow.left", "arrow.up", "arrow.right"][p / t.size])
+            return (entryColor, ["arrow.down", "arrow.left", "arrow.up", "arrow.right"][p / t.size])
         }
         return (.clear, nil)
     }
