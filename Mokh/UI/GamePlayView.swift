@@ -523,11 +523,11 @@ struct ResultsView: View {
                     .font(Theme.text(.body, .bold))
                     .foregroundStyle(game.ink)
                 ZStack {
-                    Circle().stroke(game.tint.opacity(0.15), lineWidth: 14)
+                    Circle().stroke(game.ink.opacity(0.15), lineWidth: 14)
                     Circle().trim(from: 0, to: revealed ? index / 1000 : 0)
-                        .stroke(Theme.gradient(game.tint), style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                        .stroke(game.ink, style: StrokeStyle(lineWidth: 14, lineCap: .round))
                         .rotationEffect(.degrees(-90))
-                        .shadow(color: game.tint.opacity(0.4), radius: 6)
+                        .shadow(color: game.ink.opacity(0.4), radius: 6)
                     VStack(spacing: 0) {
                         Text("\(revealed ? session.score : 0)")
                             .font(Theme.number(54))
