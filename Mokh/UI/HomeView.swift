@@ -344,7 +344,7 @@ struct GameCard: View {
                     .multilineTextAlignment(.leading)
                 // Progress toward the top level.
                 ProgressView(value: Double(level ?? 0), total: Double(GameSession.maxLevel))
-                    .tint(game.tint)
+                    .tint(game.ink)
                     .padding(.top, 4)
                     .accessibilityHidden(true)
             }
