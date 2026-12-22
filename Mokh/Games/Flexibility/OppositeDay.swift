@@ -281,7 +281,19 @@ struct OppositeDayView: View {
     private static let plate = CGSize(width: 156, height: 200)
 
     /// Whole phrases, so a translation never has to be glued together from a cue and a direction.
+    /// Where the plate sits is spoken only when the rule asks for it.
     private static func spoken(_ t: OppositeDayLogic.Trial) -> String {
+        guard t.cue == .place, let position = t.position else { return cueAndArrow(t) }
+        let spot = switch position {
+        case .up: String(localized: "plate at the top")
+        case .right: String(localized: "plate on the right")
+        case .down: String(localized: "plate at the bottom")
+        case .left: String(localized: "plate on the left")
+        }
+        return cueAndArrow(t) + ", " + spot
+    }
+
+    private static func cueAndArrow(_ t: OppositeDayLogic.Trial) -> String {
         switch (t.cue, t.dir) {
         case (.follow, .up): String(localized: "follow, arrow pointing up")
         case (.follow, .right): String(localized: "follow, arrow pointing right")
