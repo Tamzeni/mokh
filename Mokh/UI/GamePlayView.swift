@@ -40,7 +40,7 @@ struct GamePlayView: View {
                     begin(practice: wantsPractice)
                 }
             case .countdown:
-                CountdownView(color: game.tint, label: practice ? String(localized: "Warm-up") : game.name) {
+                CountdownView(color: game.ink, label: practice ? String(localized: "Warm-up") : game.name) {
                     stage = .playing
                     session.start()
                     // Ask UIKit, not the environment: a cover presented at launch can hold a stale scenePhase.
