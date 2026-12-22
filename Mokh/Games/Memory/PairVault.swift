@@ -189,6 +189,8 @@ struct PairVaultView: View {
     @State private var open: [Int] = []
     @State private var boardID = 0
     @State private var missID = 0
+    /// The pair just found: it keeps its open, coloured faces for a moment before it settles. Never blocks a tap.
+    @State private var fresh: [Int] = []
     /// Counts penalised misses only, to shake the two cards; a first-look miss is not an error.
     @State private var wrongs = 0
 
@@ -216,7 +218,12 @@ struct PairVaultView: View {
             withAnimation(Theme.motion(.snappy(duration: 0.25))) {
                 board = b
                 open = []
+                fresh = []
             }
+        }
+        .task(id: fresh) {
+            guard !fresh.isEmpty, await session.sleep(0.45) else { return }
+            withAnimation(Theme.motion(.snappy(duration: 0.2))) { fresh = [] }
         }
         .task(id: missID) {
             guard missID > 0, await session.sleep(0.8) else { return }
@@ -276,8 +283,8 @@ struct PairVaultView: View {
     /// Three states that share no fill: a steel door (locked), a dark box with a bright symbol (open),
     /// and a flat plate with a small grey-blue symbol (matched, out of play).
     private func card(_ i: Int, _ b: PairVaultLogic, side: CGFloat) -> some View {
-        let isMatched = b.matched.contains(i)
-        let faceUp = isMatched || open.contains(i)
+        let faceUp = b.matched.contains(i) || open.contains(i)
+        let isMatched = b.matched.contains(i) && !fresh.contains(i)
         let s = b.faces[i]
         let hue: Color = Theme.palette[s % Theme.palette.count]
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -347,6 +354,7 @@ struct PairVaultView: View {
         switch b.turn(open[0], open[1]) {
         case .match:
             session.correct(points: 3 * session.level * b.pairs)
+            fresh = open
             withAnimation(Theme.motion(.snappy(duration: 0.15))) { open = [] }
         case .miss:
             missID += 1
