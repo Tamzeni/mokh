@@ -18,8 +18,152 @@ extension GameInfo {
                       text: String(localized: "Later: more items and smaller differences, like a slight turn, a shade of colour, or a mix of shapes and colours.")),
         ],
         refScore: 3100, // ~48 trials of ~1.25 s, ~44 correct at a mean level of ~7: 44 x 7 x 10
-        makeView: { AnyView(OddOneView(session: $0)) }
+        makeView: { AnyView(OddOneView(session: $0)) },
+        art: GameArt(tint: Color(rgb: 0x2F7D3A), ink: .dual(0x1A5426, 0xA5E3A6),
+                     backdrop: { HaberdasheryBackdrop() }, icon: { HaberdasheryIcon() })
     )
+}
+
+// MARK: - World: a haberdashery
+
+/// A cabinet of pigeonholes along the bottom (thread, folded cloth, buttons) over one wide drawer, a tape measure
+/// down the left edge and a loose thread down the right. Sized by the short side and pinned to the edges.
+/// Buttons here are pale and always have holes, so they never pass for the solid shapes of the board.
+private struct HaberdasheryBackdrop: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        LinearGradient(colors: [tone(0xF4F8F1, 0x101711), tone(0xE3EEDF, 0x18231A)], startPoint: .top, endPoint: .bottom)
+            .overlay { Canvas { ctx, size in draw(ctx, size) } }
+    }
+
+    private func tone(_ light: UInt32, _ dark: UInt32) -> Color { Color(rgb: scheme == .dark ? dark : light) }
+
+    private func draw(_ ctx: GraphicsContext, _ size: CGSize) {
+        let w = size.width, h = size.height, u = min(w, h)
+        let paint = tone(0xCFE0CB, 0x25362A), edge = tone(0xB2CBAF, 0x354B39), hollow = tone(0xBCD2B9, 0x141E17)
+        let wood = tone(0xEBDFC3, 0x5C5138), brass = tone(0xDCC58F, 0x7A6737)
+        let leaf = tone(0x93BF97, 0x3C6B45), moss = tone(0xA9CBA6, 0x2F5437), cream = tone(0xF3EDDC, 0x4B5A49)
+        func box(_ x: CGFloat, _ y: CGFloat, _ bw: CGFloat, _ bh: CGFloat, _ r: CGFloat, _ color: Color) {
+            ctx.fill(Path(roundedRect: CGRect(x: x, y: y, width: bw, height: bh), cornerRadius: r), with: .color(color))
+        }
+        func disc(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ color: Color) {
+            ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)), with: .color(color))
+        }
+
+        // Tape measure hanging down the left edge, ticks but no numbers.
+        let top = h - 0.6 * u
+        box(0.012 * u, 0.3 * u, 0.05 * u, top - 0.3 * u, 0, wood)
+        var ticks = Path()
+        for i in 0..<Int((top - 0.32 * u) / (0.025 * u)) {
+            let long: CGFloat = i % 4 == 0 ? 0.026 : 0.014
+            ticks.addRect(CGRect(x: 0.012 * u, y: (0.32 + 0.025 * CGFloat(i)) * u, width: long * u, height: 0.003 * u))
+        }
+        ctx.fill(ticks, with: .color(brass))
+
+        // Cabinet, and the drawer front with two cup pulls. Its middle stays plain: text sits there.
+        box(0, top, w, 0.6 * u, 0, paint)
+        box(0, top, w, 0.018 * u, 0, edge)
+        let front = CGRect(x: 0.025 * u, y: h - 0.215 * u, width: w - 0.05 * u, height: 0.19 * u)
+        ctx.stroke(Path(roundedRect: front, cornerRadius: 0.02 * u), with: .color(edge), lineWidth: 0.006 * u)
+        for x in [0.14 * u, w - 0.14 * u] {
+            var pull = Path()
+            pull.move(to: CGPoint(x: x - 0.055 * u, y: h - 0.1 * u))
+            pull.addCurve(to: CGPoint(x: x + 0.055 * u, y: h - 0.1 * u),
+                          control1: CGPoint(x: x - 0.05 * u, y: h - 0.165 * u), control2: CGPoint(x: x + 0.05 * u, y: h - 0.165 * u))
+            pull.closeSubpath()
+            ctx.fill(pull, with: .color(brass))
+        }
+
+        // Pigeonholes, counted from the right: thread, cloth, buttons, and again on a wide screen.
+        let count = max(3, Int((3 * w / u).rounded())), cell: CGFloat = w / CGFloat(count)
+        let floor = h - 0.245 * u
+        for i in 0..<count {
+            let mid: CGFloat = w - (CGFloat(i) + 0.5) * cell
+            box(mid - cell / 2 + 0.014 * u, top + 0.04 * u, cell - 0.028 * u, floor - top - 0.04 * u, 0.012 * u, hollow)
+            switch i % 3 {
+            case 0:
+                let spools: [(dx: CGFloat, tall: CGFloat, thread: Color)] = [(-0.088, 0.2, leaf), (0.0, 0.15, brass), (0.088, 0.2, moss)]
+                for spool in spools {
+                    let x: CGFloat = mid + spool.dx * u, tall: CGFloat = spool.tall * u
+                    box(x - 0.029 * u, floor - tall + 0.012 * u, 0.058 * u, tall - 0.024 * u, 0.008 * u, spool.thread)
+                    for turn in 1..<6 {
+                        box(x - 0.029 * u, floor - tall * CGFloat(turn) / 6, 0.058 * u, 0.003 * u, 0, hollow.opacity(0.6))
+                    }
+                    box(x - 0.037 * u, floor - tall, 0.074 * u, 0.02 * u, 0.006 * u, wood)
+                    box(x - 0.037 * u, floor - 0.02 * u, 0.074 * u, 0.02 * u, 0.006 * u, wood)
+                }
+            case 1:
+                let folds: [(inset: CGFloat, cloth: Color)] = [(0, moss), (0.012, cream), (0.004, leaf), (0.02, wood)]
+                for (n, fold) in folds.enumerated() {
+                    let y: CGFloat = floor - 0.05 * u * CGFloat(n + 1), left: CGFloat = mid - (0.125 - fold.inset) * u
+                    box(left, y, (0.25 - 2 * fold.inset) * u, 0.047 * u, 0.022 * u, fold.cloth)
+                    box(left + 0.02 * u, y + 0.022 * u, (0.23 - 2 * fold.inset) * u, 0.004 * u, 0, hollow)
+                }
+            default:
+                let buttons: [(dx: CGFloat, up: CGFloat, r: CGFloat, color: Color)] =
+                    [(0.02, 0.15, 0.05, moss), (-0.07, 0.062, 0.062, cream), (0.066, 0.07, 0.07, leaf)]
+                for b in buttons {
+                    let x: CGFloat = mid + b.dx * u, y: CGFloat = floor - b.up * u, r: CGFloat = b.r * u
+                    disc(x, y, r, b.color)
+                    ctx.stroke(Path(ellipseIn: CGRect(x: x - 0.72 * r, y: y - 0.72 * r, width: 1.44 * r, height: 1.44 * r)),
+                               with: .color(hollow), lineWidth: 0.09 * r)
+                    for dx in [-0.24 * r, 0.24 * r] {
+                        for dy in [-0.24 * r, 0.24 * r] { disc(x + dx, y + dy, 0.12 * r, hollow) }
+                    }
+                }
+            }
+        }
+
+        // A loose thread rising from the nearest spool up the right edge.
+        var thread = Path()
+        thread.move(to: CGPoint(x: w - cell / 2 + 0.117 * u, y: floor - 0.19 * u))
+        thread.addCurve(to: CGPoint(x: w - 0.02 * u, y: h - 0.8 * u),
+                        control1: CGPoint(x: w + 0.03 * u, y: h - 0.55 * u), control2: CGPoint(x: w - 0.09 * u, y: h - 0.68 * u))
+        thread.addQuadCurve(to: CGPoint(x: w, y: h - 0.9 * u), control: CGPoint(x: w + 0.005 * u, y: h - 0.86 * u))
+        ctx.stroke(thread, with: .color(moss), style: StrokeStyle(lineWidth: 0.006 * u, lineCap: .round))
+    }
+}
+
+/// Two buttons that do not match: a big round cream one, sewn on, and a small brass one with a wavy rim.
+private struct HaberdasheryIcon: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let s: CGFloat = min(size.width, size.height)
+            let tile = Path(roundedRect: CGRect(x: 0, y: 0, width: s, height: s), cornerRadius: 0.24 * s, style: .continuous)
+            ctx.fill(tile, with: .linearGradient(Gradient(colors: [Color(rgb: 0x459A50), Color(rgb: 0x1D5A2A)]),
+                                                 startPoint: .zero, endPoint: CGPoint(x: s, y: s)))
+            func disc(_ c: CGPoint, _ r: CGFloat) -> Path {
+                Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+            }
+            let dark = Color(rgb: 0x1F5A2C)
+            let big = CGPoint(x: 0.42 * s, y: 0.42 * s)
+            ctx.fill(disc(CGPoint(x: big.x, y: big.y + 0.025 * s), 0.3 * s), with: .color(.black.opacity(0.22)))
+            ctx.fill(disc(big, 0.3 * s), with: .color(Color(rgb: 0xFBF5E4)))
+            ctx.stroke(disc(big, 0.225 * s), with: .color(Color(rgb: 0xD9CDAE)), lineWidth: 0.025 * s)
+            // Two level stitches, not a cross.
+            for dy in [-0.08 * s, 0.08 * s] {
+                var stitch = Path()
+                stitch.move(to: CGPoint(x: big.x - 0.08 * s, y: big.y + dy))
+                stitch.addLine(to: CGPoint(x: big.x + 0.08 * s, y: big.y + dy))
+                ctx.stroke(stitch, with: .color(Color(rgb: 0x5FAE69)), lineWidth: 0.035 * s)
+                for dx in [-0.08 * s, 0.08 * s] {
+                    ctx.fill(disc(CGPoint(x: big.x + dx, y: big.y + dy), 0.038 * s), with: .color(dark))
+                }
+            }
+            let small = CGPoint(x: 0.71 * s, y: 0.71 * s)
+            var wavy = disc(small, 0.15 * s)
+            for i in 0..<8 {
+                let a: CGFloat = CGFloat(i) * .pi / 4
+                wavy.addPath(disc(CGPoint(x: small.x + 0.135 * s * cos(a), y: small.y + 0.135 * s * sin(a)), 0.06 * s))
+            }
+            ctx.stroke(wavy, with: .color(dark), lineWidth: 0.05 * s)
+            ctx.fill(wavy, with: .color(Color(rgb: 0xF2C14E)))
+            for dx in [-0.05 * s, 0.05 * s] {
+                ctx.fill(disc(CGPoint(x: small.x + dx, y: small.y), 0.032 * s), with: .color(dark))
+            }
+        }
+    }
 }
 
 struct OddOneLogic {
@@ -129,20 +273,40 @@ struct OddOneView: View {
         VStack(spacing: 12) {
             Text("Tap the misfit")
                 .font(Theme.body())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 6)
-                .background(Area.attention.color.opacity(0.12), in: Capsule())
+                .background { SewnLabel() }
             GeometryReader { geo in field(in: geo.size) }
-                // A neutral raised stage, so subtle colour differences are not judged against the tinted backdrop.
-                .background {
-                    Theme.shape.fill(Theme.card)
-                        .overlay(Theme.shape.strokeBorder(Color.primary.opacity(0.06), lineWidth: 1))
-                        .shadow(color: .black.opacity(0.07), radius: 10, y: 4)
-                }
+                .background { DrawerTray() }
         }
         .padding(16)
         .task(id: serial) { await step() }
+    }
+
+    /// The hint, on a cloth label held by a running stitch.
+    private struct SewnLabel: View {
+        var body: some View {
+            RoundedRectangle(cornerRadius: 7).fill(Theme.card)
+                .overlay(RoundedRectangle(cornerRadius: 5).inset(by: 3)
+                    .stroke(GameInfo.oddOne.tint.opacity(0.55), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+        }
+    }
+
+    /// The stage: an open drawer with a painted rim around a plain lining. The lining and its faint hem are neutral, so
+    /// subtle colour differences are not judged against a tint; the hem hugs the rim, clear of the items.
+    private struct DrawerTray: View {
+        var body: some View {
+            Theme.shape.fill(Theme.card)
+                .overlay(Theme.shape.inset(by: 4).stroke(Color.primary.opacity(0.14), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+                .overlay(Theme.shape.strokeBorder(Color.primary.opacity(0.1), lineWidth: 1))
+                .background {
+                    RoundedRectangle(cornerRadius: Theme.corner + 6, style: .continuous)
+                        .fill(Color.dual(0xB2CBAF, 0x354B39))
+                        .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
+                        .padding(-6)
+                }
+        }
     }
 
     @ViewBuilder private func field(in size: CGSize) -> some View {
