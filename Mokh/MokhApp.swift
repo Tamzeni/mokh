@@ -14,7 +14,7 @@ struct MokhApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            RootView().environment(\.locale, .mokh)
         }
         .modelContainer(for: PlayRecord.self, inMemory: Launch.uiTest || Launch.demoData)
     }

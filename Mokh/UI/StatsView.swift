@@ -530,7 +530,7 @@ struct StatsView: View {
                 Text("Rating trend").font(Theme.title(18))
                 Spacer()
                 if let picked {
-                    Text("\(picked.day.formatted(.dateTime.day().month())): \(Int(picked.index.rounded()))")
+                    Text("\(picked.day.formatted(.dateTime.day().month().locale(.mokh))): \(Int(picked.index.rounded()))")
                         .font(Theme.text(.footnote, .bold)).foregroundStyle(color)
                 } else if values.count > 1, let first = values.first, let last = values.last {
                     Text("\(Int(first.rounded())) to \(Int(last.rounded()))")
@@ -679,7 +679,7 @@ struct StatsView: View {
 
     private func dayTitle(_ i: Int) -> String {
         let date: Date = Calendar.current.date(byAdding: .day, value: i - 111, to: snap.today) ?? snap.today
-        return date.formatted(.dateTime.weekday(.wide).day().month(.wide))
+        return date.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(.mokh))
     }
 
     /// The rounds of one day, with arrows to walk to its neighbours.
@@ -837,7 +837,7 @@ struct GameStatsView: View {
                             Text("Score per round").font(Theme.title(18))
                             Spacer()
                             if let round {
-                                Text("\(sorted[round - 1].date.formatted(.dateTime.day().month())): \(sorted[round - 1].score)")
+                                Text("\(sorted[round - 1].date.formatted(.dateTime.day().month().locale(.mokh))): \(sorted[round - 1].score)")
                                     .font(Theme.text(.footnote, .bold)).foregroundStyle(game.ink)
                             }
                         }

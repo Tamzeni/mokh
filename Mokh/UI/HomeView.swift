@@ -140,7 +140,7 @@ struct HomeView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide))).textCase(.uppercase)
+            Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(.mokh))).textCase(.uppercase)
                 .font(Theme.text(.caption, .semibold)).tracking(1.2).foregroundStyle(.secondary)
             Text("Mokh").font(Theme.text(.largeTitle, .heavy)).accessibilityAddTraits(.isHeader)
         }
@@ -260,16 +260,16 @@ struct SessionCard: View {
             ForEach(picks) { game in
                 VStack(alignment: .leading, spacing: 6) {
                     game.icon(26)
-                    Text(game.name).font(Theme.text(.footnote, .bold))
-                        .lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
+                    WholeWords(game.name, fonts: [Theme.text(.footnote, .bold), Theme.text(.caption2, .bold), Theme.body(9).weight(.bold)], lines: 2)
                     Text(levels[game.id].map { "Level \($0)" } ?? "New").font(Theme.text(.caption2)).opacity(0.85)
                 }
                 .padding(10)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .background(.black.opacity(0.2), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .accessibilityElement(children: .combine)
             }
         }
+        .fixedSize(horizontal: false, vertical: true)  // tiles share the tallest one's height
     }
 
     private func startButton(_ picks: [GameInfo]) -> some View {
@@ -334,8 +334,7 @@ struct GameCard: View {
             .frame(height: 84)
             .clipped()
             VStack(alignment: .leading, spacing: 4) {
-                Text(game.name)
-                    .font(Theme.body(17).weight(.bold))
+                WholeWords(game.name, fonts: [17, 15, 13, 11].map { Theme.body($0).weight(.bold) })
                     .foregroundStyle(.primary)
                 Text(game.tagline)
                     .font(Theme.text(.caption))
@@ -374,5 +373,29 @@ struct Bubbles: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// A title in the largest of `fonts` that keeps its longest word whole: some languages have one-word names
+/// wider than a card, and Text would split them mid-word.
+private struct WholeWords: View {
+    let text: String, fonts: [Font], lines: Int?
+    init(_ text: String, fonts: [Font], lines: Int? = nil) { self.text = text; self.fonts = fonts; self.lines = lines }
+
+    var body: some View {
+        let longest = text.components(separatedBy: " ").max { $0.count < $1.count } ?? text
+        ViewThatFits(in: .horizontal) {
+            ForEach(fonts.indices, id: \.self) { i in
+                ZStack(alignment: .topLeading) {
+                    Text(longest).lineLimit(1).hidden().accessibilityHidden(true)
+                    title.frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+                }
+                .font(fonts[i])
+            }
+        }
+    }
+
+    @ViewBuilder private var title: some View {
+        if let lines { Text(text).lineLimit(lines, reservesSpace: true).multilineTextAlignment(.leading) } else { Text(text) }
     }
 }
