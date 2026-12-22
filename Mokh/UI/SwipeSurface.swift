@@ -3,6 +3,16 @@ import SwiftUI
 enum SwipeDirection: CaseIterable, Hashable {
     case left, right, up, down
 
+    /// The VoiceOver action for this direction when the game gives no label of its own.
+    var actionName: LocalizedStringKey {
+        switch self {
+        case .left: "Swipe left"
+        case .right: "Swipe right"
+        case .up: "Swipe up"
+        case .down: "Swipe down"
+        }
+    }
+
     var unit: CGSize {
         switch self {
         case .left: CGSize(width: -1, height: 0)
@@ -98,7 +108,7 @@ struct SwipeSurface<Card: View>: View {
         .accessibilityElement(children: .contain)
         .accessibilityActions {
             ForEach(SwipeDirection.allCases.filter(directions.contains), id: \.self) { d in
-                Button(labels[d] ?? "Swipe \(String(describing: d))") { if isEnabled { onSwipe(d) } }
+                Button(labels[d] ?? d.actionName) { if isEnabled { onSwipe(d) } }
             }
         }
     }
