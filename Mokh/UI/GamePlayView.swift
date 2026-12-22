@@ -571,7 +571,8 @@ struct ResultsView: View {
                     .allowsHitTesting(armed && !Launch.uiTest)
                 Button("Done", action: done)
                     .buttonStyle(ChoiceButtonStyle(tint: .gray))
-                    .accessibilityIdentifier("results.done")
+                    // The test waits for this name, so it never taps before the button listens.
+                    .accessibilityIdentifier(armed ? "results.done" : "results.done.waiting")
                     .allowsHitTesting(armed)
             }
             .padding(20)
@@ -581,7 +582,8 @@ struct ResultsView: View {
         .defaultScrollAnchor(sizeClass == .regular ? UnitPoint.center : nil, for: .alignment)
         .overlay { if isBest && !reduceMotion { Confetti().allowsHitTesting(false) } }
         .onAppear { withAnimation(Theme.motion(.easeOut(duration: 0.9))) { revealed = true } }
-        .task { try? await Task.sleep(for: .seconds(0.7)); armed = true }
+        // A test poke can land up to two seconds after it was decided on, so test runs wait longer.
+        .task { try? await Task.sleep(for: .seconds(Launch.uiTest ? 2.5 : 0.7)); armed = true }
         .sensoryFeedback(.success, trigger: revealed)
     }
 
