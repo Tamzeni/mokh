@@ -4,7 +4,7 @@ Versions follow [semantic versioning](https://semver.org). Every new TestFlight 
 
 ## 1.4.1 - 2026-12-22
 
-On TestFlight. It goes to the App Store, with everything in 1.4.0, after 1.3.0 is approved.
+Submitted to the App Store on 2026-12-22, together with everything in 1.4.0.
 
 - Easier to tell games apart: nine games moved to a clearer colour of their own.
 - Ink Trap shows its words on a dark sheet, so yellow and orange can be read in light mode.
@@ -30,6 +30,8 @@ TestFlight only.
 - Pair Heist shows the second card of a pair in colour before it settles.
 
 ## 1.3.0 - 2026-12-21
+
+The first version on the App Store.
 
 - iPad support, in any orientation and window size: Home shows a grid of game cards per area, Stats becomes a
   two-column dashboard, game boards scale up to fill the screen, and how-to, results and the pause menu sit in a
