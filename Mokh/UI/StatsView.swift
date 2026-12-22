@@ -168,7 +168,7 @@ struct StatsSnapshot {
             }
         }
         if let mover {
-            out.append(Insight(symbol: "chart.line.uptrend.xyaxis", color: mover.row.game.tint,
+            out.append(Insight(symbol: "chart.line.uptrend.xyaxis", color: mover.row.game.ink,
                                text: String(localized: "Hot hand: \(mover.row.game.name) is up \(Int(mover.gain.rounded())).")))
         }
         if climbed > 0 {
@@ -843,7 +843,7 @@ struct GameStatsView: View {
                         }
                         Chart(Array(sorted.enumerated()), id: \.offset) { i, p in
                             BarMark(x: .value("Round", i + 1), y: .value("Score", p.score))
-                                .foregroundStyle(game.tint.gradient)
+                                .foregroundStyle(game.ink.gradient)
                                 .opacity(round == nil || round == i + 1 ? 1 : 0.35)
                         }
                         .chartXSelection(value: $picked)
