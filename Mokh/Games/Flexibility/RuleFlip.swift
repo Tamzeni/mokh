@@ -93,7 +93,8 @@ private struct SwitchYardBackdrop: View {
 
         // Signal posts, one in each margin, below the answer labels.
         for (x, tall) in [(0.075 * u, CGFloat(0.52)), (w - 0.075 * u, 0.44)] {
-            let foot: CGFloat = h - 0.12 * u, top: CGFloat = foot - tall * u
+            // On a wide screen a full-height post would run into the labels.
+            let foot: CGFloat = h - 0.12 * u, tall = min(tall, (foot - 0.65 * h) / u), top: CGFloat = foot - tall * u
             box(x - 0.009 * u, top, 0.018, tall, 0.004, steel)
             box(x - 0.03 * u, foot - 0.02 * u, 0.06, 0.03, 0.006, steel)
             box(x - 0.036 * u, top - 0.02 * u, 0.072, 0.14, 0.02, steel)

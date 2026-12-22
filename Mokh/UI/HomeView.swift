@@ -31,6 +31,8 @@ struct HomeView: View {
                     compactContent(plays: plays, levels: levels)
                 }
             }
+            // Inside the navigation stack: a safe area set outside it does not reach the scroll view.
+            .clearWindowControls()
             .onGeometryChange(for: CGFloat.self) { proxy in proxy.size.width } action: { newWidth in width = newWidth }
             .background(Backdrop())
             .toolbar(.hidden, for: .navigationBar)
