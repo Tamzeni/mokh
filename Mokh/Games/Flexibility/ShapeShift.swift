@@ -20,8 +20,167 @@ extension GameInfo {
         // ~42 sorts at ~1.4 s, ~7 rule changes (7 free misses) and ~4 real misses -> ~31 scored, level peaks near 7:
         // average level ~4 -> 31 x 10 x 4 = 1240
         refScore: 1300,
-        makeView: { AnyView(ShapeShiftView(session: $0)) }
+        makeView: { AnyView(ShapeShiftView(session: $0)) },
+        art: GameArt(tint: Color(rgb: 0xB0508F), ink: .dual(0x7D2A62, 0xF6B3DC),
+                     backdrop: { KiteFestivalBackdrop() }, icon: { KiteFestivalIcon() })
     )
+}
+
+// MARK: - World: a kite festival
+
+/// Two kites drawn in local units (half the wingspan is 1, nose up). Swept wings and an arched sail on purpose:
+/// neither outline is one of the five shapes on the cards, and both are cut from the same two tones of cloth.
+private enum FestivalKite {
+    static func swept(_ ctx: GraphicsContext, _ place: CGAffineTransform, cloth: Color, panel: Color, line: Color, width: CGFloat) {
+        // Two ribbons trailing from the back edge of the sail.
+        for (side, color) in [(CGFloat(-1), cloth), (1, panel)] {
+            var ribbon = Path()
+            ribbon.move(to: CGPoint(x: 0.22 * side, y: 0.2))
+            ribbon.addCurve(to: CGPoint(x: 0.25 * side, y: 1.1), control1: CGPoint(x: 0.22 * side + 0.3, y: 0.5),
+                            control2: CGPoint(x: 0.25 * side - 0.3, y: 0.8))
+            ribbon.addQuadCurve(to: CGPoint(x: 0.3 * side + 0.1, y: 1.65), control: CGPoint(x: 0.25 * side + 0.25, y: 1.35))
+            ctx.stroke(ribbon.applying(place), with: .color(color), style: StrokeStyle(lineWidth: 2.6 * width, lineCap: .round))
+        }
+        // The sail, then a broad stripe that follows its front edge, then the spine (no cross stick: it would read as a cross).
+        func chevron(_ nose: CGFloat, _ span: CGFloat, _ back: CGFloat) -> Path {
+            var p = Path()
+            let tip: CGFloat = 0.42 - 0.2 * (1 - span)
+            p.move(to: CGPoint(x: 0, y: nose))
+            p.addQuadCurve(to: CGPoint(x: span, y: tip), control: CGPoint(x: 0.2 * span, y: nose + 0.72))
+            p.addQuadCurve(to: CGPoint(x: 0, y: back), control: CGPoint(x: 0.42 * span, y: back - 0.18))
+            p.addQuadCurve(to: CGPoint(x: -span, y: tip), control: CGPoint(x: -0.42 * span, y: back - 0.18))
+            p.addQuadCurve(to: CGPoint(x: 0, y: nose), control: CGPoint(x: -0.2 * span, y: nose + 0.72))
+            return p
+        }
+        let sail = chevron(-0.75, 1, 0.42).applying(place)
+        ctx.fill(sail, with: .color(cloth))
+        var inside = ctx
+        inside.clip(to: sail)
+        inside.fill(chevron(-0.3, 0.72, 0.42).applying(place), with: .color(panel))
+        var spine = Path()
+        spine.addLines([CGPoint(x: 0, y: -0.75), CGPoint(x: 0, y: 0.42)])
+        ctx.stroke(spine.applying(place), with: .color(line), lineWidth: 0.8 * width)
+    }
+
+    static func arched(_ ctx: GraphicsContext, _ place: CGAffineTransform, cloth: Color, panel: Color, line: Color, width: CGFloat) {
+        var lines = Path()
+        for x in [CGFloat(-0.84), -0.35, 0.35, 0.84] {
+            lines.addLines([CGPoint(x: x, y: 0.4 - 0.45 * (1 - x * x)), CGPoint(x: 0, y: 1.3)])
+        }
+        ctx.stroke(lines.applying(place), with: .color(line), lineWidth: width)
+        // Seven cells side by side along the arch, in alternating cloth.
+        func edge(_ t: CGFloat, _ spread: CGFloat, _ foot: CGFloat, _ rise: CGFloat) -> CGPoint {
+            CGPoint(x: spread * t, y: foot - rise * (1 - t * t))
+        }
+        for i in 0..<7 {
+            let a: CGFloat = -1 + 2 * CGFloat(i) / 7, b: CGFloat = a + 2 / 7
+            var cell = Path()
+            cell.addLines([edge(a, 1, 0.15, 0.8), edge((a + b) / 2, 1, 0.12, 0.8), edge(b, 1, 0.15, 0.8),
+                           edge(b, 0.86, 0.42, 0.55), edge(a, 0.86, 0.42, 0.55)])
+            cell.closeSubpath()
+            ctx.fill(cell.applying(place), with: .color(i % 2 == 0 ? cloth : panel))
+        }
+    }
+}
+
+/// A breezy field: a kite on a long string in each side margin, cloth streamers on two poles, rolling hills below.
+/// Everything is one rose family, so no kite repeats a card colour. The middle stays open sky.
+private struct KiteFestivalBackdrop: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        LinearGradient(colors: [tone(0xFBF1F6, 0x1A1017), tone(0xF5DFEB, 0x2D1A27)], startPoint: .top, endPoint: .bottom)
+            .overlay { Canvas { ctx, size in draw(ctx, size) } }
+    }
+
+    private func tone(_ light: UInt32, _ dark: UInt32) -> Color { Color(rgb: scheme == .dark ? dark : light) }
+
+    private func draw(_ ctx: GraphicsContext, _ size: CGSize) {
+        let w = size.width, h = size.height, u = min(w, h)
+        let cloth = tone(0xD79ABF, 0x7F4A6B), panel = tone(0xEBC6DB, 0x553147), line = tone(0xB98AA6, 0x76566A)
+        let hills = [tone(0xEFD0E0, 0x3A2433), tone(0xE5BFD3, 0x472C3E), tone(0xDCB1C8, 0x54354A)]
+
+        /// A hill from edge to edge: heights above the bottom at the left, in the middle and at the right.
+        func hill(_ left: CGFloat, _ middle: CGFloat, _ right: CGFloat, _ color: Color) {
+            var p = Path()
+            p.move(to: CGPoint(x: 0, y: h - left * u))
+            p.addCurve(to: CGPoint(x: w, y: h - right * u), control1: CGPoint(x: 0.35 * w, y: h - middle * u),
+                       control2: CGPoint(x: 0.65 * w, y: h - middle * u))
+            p.addLine(to: CGPoint(x: w, y: h))
+            p.addLine(to: CGPoint(x: 0, y: h))
+            ctx.fill(p, with: .color(color))
+        }
+        hill(0.36, 0.3, 0.5, hills[0])
+        hill(0.42, 0.2, 0.24, hills[1])
+
+        // Strings first, so the kites and the front hill cover their ends.
+        let inset: CGFloat = 0.13 * u + 0.2 * max(0, w - h)
+        let left = CGPoint(x: inset, y: 0.02 * u + 0.3 * h), right = CGPoint(x: w - inset, y: 0.42 * h)
+        var strings = Path()
+        strings.move(to: left)
+        strings.addQuadCurve(to: CGPoint(x: 0.36 * w, y: h - 0.08 * u), control: CGPoint(x: left.x + 0.02 * u, y: h - 0.34 * u))
+        strings.move(to: CGPoint(x: right.x + 0.02 * u, y: right.y + 0.12 * u))
+        strings.addQuadCurve(to: CGPoint(x: 0.68 * w, y: h - 0.08 * u), control: CGPoint(x: right.x + 0.01 * u, y: h - 0.26 * u))
+        ctx.stroke(strings, with: .color(line), lineWidth: 0.004 * u)
+        let sweptPlace = CGAffineTransform(translationX: left.x, y: left.y).rotated(by: 0.3).scaledBy(x: 0.1 * u, y: 0.1 * u)
+        FestivalKite.swept(ctx, sweptPlace, cloth: cloth, panel: panel, line: line, width: 0.005 * u)
+        let archedPlace = CGAffineTransform(translationX: right.x, y: right.y).rotated(by: -0.16).scaledBy(x: 0.1 * u, y: 0.1 * u)
+        FestivalKite.arched(ctx, archedPlace, cloth: cloth, panel: panel, line: line, width: 0.003 * u)
+
+        // A pole near each edge with a cord of notched streamers running off the side of the screen.
+        for (edge, dir, top) in [(CGFloat(0), CGFloat(1), CGFloat(0.62)), (w, -1, 0.57)] {
+            let pole: CGFloat = edge + dir * 0.2 * u, y: CGFloat = h - top * u
+            ctx.fill(Path(CGRect(x: pole - 0.006 * u, y: y - 0.02 * u, width: 0.012 * u, height: top * u)), with: .color(line))
+            var cord = Path()
+            cord.move(to: CGPoint(x: pole, y: y))
+            cord.addQuadCurve(to: CGPoint(x: edge, y: y), control: CGPoint(x: (pole + edge) / 2, y: y + 0.06 * u))
+            ctx.stroke(cord, with: .color(line), lineWidth: 0.004 * u)
+            for i in 0..<3 {
+                let t: CGFloat = 0.2 + 0.3 * CGFloat(i)
+                let flag = CGRect(x: pole - dir * 0.2 * u * t - 0.02 * u, y: y + 0.12 * u * t * (1 - t), width: 0.04 * u, height: 0.075 * u)
+                ctx.fill(Pennon(corner: 0, notch: 0.02 * u).path(in: flag), with: .color(i % 2 == 0 ? cloth : panel))
+            }
+        }
+        hill(0.14, 0.2, 0.1, hills[2])
+    }
+}
+
+/// One swept kite over a hill, its string running down out of sight, on a rose violet tile.
+private struct KiteFestivalIcon: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let s: CGFloat = min(size.width, size.height)
+            let tile = Path(roundedRect: CGRect(x: 0, y: 0, width: s, height: s), cornerRadius: 0.24 * s, style: .continuous)
+            ctx.fill(tile, with: .linearGradient(Gradient(colors: [Color(rgb: 0xCB6BAA), Color(rgb: 0x8A3570)]),
+                                                 startPoint: .zero, endPoint: CGPoint(x: s, y: s)))
+            var string = Path()
+            string.move(to: CGPoint(x: 0.56 * s, y: 0.4 * s))
+            string.addQuadCurve(to: CGPoint(x: 0.84 * s, y: 0.9 * s), control: CGPoint(x: 0.78 * s, y: 0.62 * s))
+            ctx.stroke(string, with: .color(Color(rgb: 0xF6D3E6)), lineWidth: 0.022 * s)
+            var ground = ctx
+            ground.clip(to: tile)
+            ground.fill(Path(ellipseIn: CGRect(x: 0.2 * s, y: 0.78 * s, width: 1.2 * s, height: 0.6 * s)), with: .color(Color(rgb: 0x5E1F4A)))
+            let place = CGAffineTransform(translationX: 0.54 * s, y: 0.4 * s).rotated(by: 0.42).scaledBy(x: 0.36 * s, y: 0.36 * s)
+            FestivalKite.swept(ctx, place, cloth: .white, panel: Color(rgb: 0xF3B9D9), line: Color(rgb: 0x5E1F4A), width: 0.022 * s)
+        }
+    }
+}
+
+/// A cloth flag: rounded at the top where it hangs, with a shallow notch cut in the bottom edge.
+private struct Pennon: Shape {
+    let corner: CGFloat
+    let notch: CGFloat
+
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.maxY))
+        p.addArc(tangent1End: CGPoint(x: r.minX, y: r.minY), tangent2End: CGPoint(x: r.maxX, y: r.minY), radius: corner)
+        p.addArc(tangent1End: CGPoint(x: r.maxX, y: r.minY), tangent2End: CGPoint(x: r.maxX, y: r.maxY), radius: corner)
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.midX, y: r.maxY - notch))
+        p.closeSubpath()
+        return p
+    }
 }
 
 struct ShapeShiftLogic {
@@ -48,7 +207,8 @@ struct ShapeShiftLogic {
     }
 
     /// Uses the first few entries of `Theme.shapes` (clearly different silhouettes).
-    static let shapeNames = ["circle", "square", "triangle", "diamond", "star"]
+    static let shapeNames = [String(localized: "circle"), String(localized: "square"), String(localized: "triangle"),
+                             String(localized: "diamond"), String(localized: "star")]
 
     static func pileCount(level: Int) -> Int { level < 8 ? 3 : 4 }
 
@@ -132,18 +292,19 @@ struct ShapeShiftView: View {
         VStack(spacing: 16) {
             Text("Drag the card to its pile.")
                 .font(Theme.body(15))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(GameInfo.shapeShift.ink)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 6)
-                .background(Area.flexibility.color.opacity(0.12), in: Capsule())
+                .background(Theme.card, in: Capsule())
             Spacer(minLength: 0)
             if let logic {
-                let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+                let shape = Pennon(corner: 22, notch: 16)
                 ShapeShiftFace(card: logic.card, size: 48)
                     .frame(width: 200, height: 230)
                     .background(Theme.card, in: shape)
-                    .overlay(shape.strokeBorder(Color.primary.opacity(0.06), lineWidth: 1))
+                    .overlay(shape.stroke(Color.primary.opacity(0.08), lineWidth: 1))
                     .shadow(color: .black.opacity(0.14), radius: 12, y: 6)
+                    .contentShape(Rectangle())
                     .scaleEffect(hover == nil ? 1 : 0.85)
                     .offset(drag)
                     .gesture(cardDrag)
@@ -166,6 +327,10 @@ struct ShapeShiftView: View {
                         .accessibilityIdentifier("pile.\(i)")
                         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { pileFrames[i] = $0 }
                     }
+                }
+                // The piles are flags on one cord that runs off both sides of the screen.
+                .background(alignment: .top) {
+                    Rectangle().fill(GameInfo.shapeShift.ink.opacity(0.5)).frame(height: 3).padding(.horizontal, -16).offset(y: 14)
                 }
             }
         }
@@ -206,14 +371,14 @@ struct ShapeShiftView: View {
 
     @ViewBuilder private var feedback: some View {
         if let last {
-            let c = last.isRight ? Theme.good : Theme.bad
+            let c = last.isRight ? Color.dual(0x0F7A45, 0x63DFA0) : Color.dual(0xC02B2B, 0xFF9C96)
             let a: CGFloat = last.isRight || Theme.reduceMotion ? 0 : 7
             Label(last.isRight ? "Right" : "Wrong", systemImage: last.isRight ? "checkmark.circle.fill" : "xmark.circle.fill")
                 .font(Theme.title(20))
                 .foregroundStyle(c)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 2)
-                .background(c.opacity(0.14), in: Capsule())
+                .background { Capsule(style: .circular).fill(Theme.card).stroke(c, lineWidth: 1.5) }
                 // Plays once as each new result appears: a Wrong shakes, a Right just pops in.
                 .keyframeAnimator(initialValue: CGFloat(0), repeating: false) { content, x in
                     content.offset(x: x)
@@ -271,25 +436,25 @@ private struct ShapeShiftFace: View {
     }
 }
 
-/// A pile is a raised tile on a darker lip that it sinks into when pressed, and glows while the card hovers over it.
-/// Face plus lip keep the old 120 pt minimum height, so the tap and drop targets are unchanged.
+/// A pile is a cloth flag on a darker lip that it sinks into when pressed, and glows while the card hovers over it.
+/// Face plus lip keep the old 120 pt minimum height and the whole rectangle takes taps, notch included.
 private struct ShapeShiftPileStyle: ButtonStyle {
     let lit: Bool
 
     func makeBody(configuration: Configuration) -> some View {
         let down = configuration.isPressed
-        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
-        let tint = Area.flexibility.color
+        let shape = Pennon(corner: 12, notch: 10)
+        let tint = GameInfo.shapeShift.tint
         configuration.label
             .frame(maxWidth: .infinity, minHeight: 116)
             .background(Theme.card, in: shape)
-            .overlay(shape.strokeBorder(lit ? AnyShapeStyle(Theme.gradient(tint)) : AnyShapeStyle(Color.primary.opacity(0.1)),
-                                        lineWidth: lit ? 3 : 1))
+            .overlay(shape.stroke(lit ? AnyShapeStyle(Theme.gradient(tint)) : AnyShapeStyle(Color.primary.opacity(0.1)),
+                                  lineWidth: lit ? 3 : 1))
             .offset(y: down ? 4 : 0)
-            .background(Color(.systemGray3), in: shape.offset(y: 4))
+            .background(Color.dual(0xC493AF, 0x6B465C), in: shape.offset(y: 4))
             .padding(.bottom, 4)
             .shadow(color: lit ? tint.opacity(0.45) : .black.opacity(0.08), radius: lit ? 10 : 4, y: 3)
-            .contentShape(shape)
+            .contentShape(Rectangle())
             .scaleEffect(lit ? 1.05 : 1)
             .animation(Theme.motion(.snappy(duration: 0.12)), value: lit)
             .animation(.snappy(duration: 0.1), value: down)
