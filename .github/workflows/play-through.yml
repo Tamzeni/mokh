@@ -1,11 +1,9 @@
 name: Play-through
 
-# Plays every game in the simulator and photographs every screen. Slow, so not on every push: weekly, by hand,
+# Plays every game in the simulator and photographs every screen. Slow, so never on its own: by hand,
 # or on a pull request when the label "play-through" is added.
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '0 3 * * 1'
   pull_request:
     types: [labeled]
 
