@@ -7,21 +7,120 @@ import SwiftUI
 extension GameInfo {
     static let twinCheck = GameInfo(
         id: "twinCheck",
-        name: "Same Again",
+        name: String(localized: "Same Again"),
         area: .speed,
-        tagline: "Same card as last time? Fling it.",
+        tagline: String(localized: "Same card as last time? Fling it."),
         symbol: "rectangle.on.rectangle",
         howTo: [
-            HowToStep(symbol: "rectangle.on.rectangle", title: "Watch the cards",
-                      text: "Cards arrive one after another. Keep the last one in mind."),
-            HowToStep(symbol: "hand.draw.fill", title: "Same or different?",
-                      text: "Fling right if it matches the card just before it in shape and colour. Otherwise fling left."),
-            HowToStep(symbol: "bolt.fill", title: "Be quick",
-                      text: "You have 60 seconds. Later: more shapes and colours, and near-twins that differ in just one way."),
+            HowToStep(symbol: "rectangle.on.rectangle", title: String(localized: "Watch the cards"),
+                      text: String(localized: "Cards arrive one after another. Keep the last one in mind.")),
+            HowToStep(symbol: "hand.draw.fill", title: String(localized: "Same or different?"),
+                      text: String(localized: "Fling right if it matches the card just before it in shape and colour. Otherwise fling left.")),
+            HowToStep(symbol: "bolt.fill", title: String(localized: "Be quick"),
+                      text: String(localized: "You have 60 seconds. Later: more shapes and colours, and near-twins that differ in just one way.")),
         ],
         refScore: 4200,
-        makeView: { AnyView(TwinCheckView(session: $0)) }
+        makeView: { AnyView(TwinCheckView(session: $0)) },
+        art: GameArt(tint: Color(rgb: 0xC2491D), ink: .dual(0x963610, 0xFFA680),
+                     backdrop: { PrintShopBackdrop() }, icon: { PrintShopIcon() })
     )
+}
+
+// MARK: - World: a print shop
+
+/// Proofs drying on a line above, a paper reel feeding a two-roller press below, calm wall between.
+/// Everything is sized by the short side and pinned to an edge, so it fits a card header and an iPad alike.
+private struct PrintShopBackdrop: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        LinearGradient(colors: [tone(0xF9F0E8, 0x1D1512), tone(0xF2E0D2, 0x2A1C16)], startPoint: .top, endPoint: .bottom)
+            .overlay { Canvas { ctx, size in draw(ctx, size) } }
+    }
+
+    private func tone(_ light: UInt32, _ dark: UInt32) -> Color { Color(rgb: scheme == .dark ? dark : light) }
+
+    private func draw(_ ctx: GraphicsContext, _ size: CGSize) {
+        let w = size.width, h = size.height, u = min(w, h)
+        let sheet = tone(0xFFFCF9, 0x35251D), frame = tone(0xE6CBB8, 0x3A271E)
+        let steel = tone(0xD9B59D, 0x4C3428), inked = tone(0xDE936F, 0x723820)
+        func disc(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ color: Color) {
+            ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)), with: .color(color))
+        }
+
+        // Drying line with two proofs near each end.
+        var cord = Path()
+        cord.move(to: CGPoint(x: 0, y: 0.13 * u))
+        cord.addQuadCurve(to: CGPoint(x: w, y: 0.13 * u), control: CGPoint(x: w / 2, y: 0.21 * u))
+        ctx.stroke(cord, with: .color(steel), lineWidth: 0.006 * u)
+        let proofs: [(x: CGFloat, tilt: CGFloat)] = [(0.11 * u, 0.05), (0.31 * u, -0.03), (w - 0.31 * u, 0.04), (w - 0.11 * u, -0.05)]
+        for proof in proofs {
+            let t: CGFloat = proof.x / w
+            let hang = CGAffineTransform(translationX: proof.x, y: 0.13 * u + 0.16 * u * t * (1 - t)).rotated(by: proof.tilt)
+            ctx.fill(Path(CGRect(x: -0.075 * u, y: 0, width: 0.15 * u, height: 0.2 * u)).applying(hang), with: .color(sheet))
+            for (row, width) in [CGFloat(0.1), 0.1, 0.06].enumerated() {
+                let line = CGRect(x: -0.05 * u, y: (0.05 + 0.04 * CGFloat(row)) * u, width: width * u, height: 0.014 * u)
+                ctx.fill(Path(line).applying(hang), with: .color(steel))
+            }
+            ctx.fill(Path(CGRect(x: -0.008 * u, y: -0.015 * u, width: 0.016 * u, height: 0.04 * u)).applying(hang), with: .color(inked))
+        }
+
+        // Registration marks in the side margins, below the answer labels.
+        for x in [0.07 * u, w - 0.07 * u] {
+            let y: CGFloat = h - 0.46 * u, r: CGFloat = 0.013 * u, arm: CGFloat = 0.036 * u
+            var mark = Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r))
+            mark.addLines([CGPoint(x: x - arm, y: y), CGPoint(x: x + arm, y: y)])
+            mark.addLines([CGPoint(x: x, y: y - arm), CGPoint(x: x, y: y + arm)])
+            ctx.stroke(mark, with: .color(steel), lineWidth: 0.004 * u)
+        }
+
+        // Bench, press frame on the right, reel stand on the left.
+        ctx.fill(Path(CGRect(x: 0, y: h - 0.04 * u, width: w, height: 0.04 * u)), with: .color(steel))
+        let press = CGRect(x: w - 0.32 * u, y: h - 0.36 * u, width: 0.26 * u, height: 0.32 * u)
+        ctx.fill(Path(roundedRect: press, cornerRadius: 0.03 * u), with: .color(frame))
+        var stand = Path()
+        stand.addLines([CGPoint(x: 0.17 * u, y: h - 0.19 * u), CGPoint(x: 0.27 * u, y: h - 0.04 * u), CGPoint(x: 0.07 * u, y: h - 0.04 * u)])
+        stand.closeSubpath()
+        ctx.fill(stand, with: .color(steel))
+
+        // Paper: off the top of the reel, through the rollers, out to the right.
+        let nip = CGPoint(x: w - 0.19 * u, y: h - 0.195 * u)
+        var web = Path()
+        web.move(to: CGPoint(x: 0.17 * u, y: h - 0.31 * u))
+        web.addCurve(to: nip, control1: CGPoint(x: 0.4 * w, y: h - 0.31 * u), control2: CGPoint(x: 0.55 * w, y: nip.y))
+        web.addLine(to: CGPoint(x: w, y: nip.y))
+        disc(0.17 * u, h - 0.19 * u, 0.128 * u, steel)
+        disc(0.17 * u, h - 0.19 * u, 0.12 * u, sheet)
+        disc(0.17 * u, h - 0.19 * u, 0.045 * u, frame)
+        disc(0.17 * u, h - 0.19 * u, 0.018 * u, inked)
+        disc(nip.x, nip.y - 0.075 * u, 0.07 * u, inked)
+        disc(nip.x, nip.y + 0.075 * u, 0.07 * u, steel)
+        disc(nip.x, nip.y - 0.075 * u, 0.018 * u, frame)
+        disc(nip.x, nip.y + 0.075 * u, 0.018 * u, frame)
+        ctx.stroke(web, with: .color(steel), lineWidth: 0.016 * u)
+        ctx.stroke(web, with: .color(sheet), lineWidth: 0.01 * u)
+    }
+}
+
+/// Two copies of the same poster, one on top of the other, on a brick-orange tile.
+private struct PrintShopIcon: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let s: CGFloat = min(size.width, size.height)
+            let tile = Path(roundedRect: CGRect(x: 0, y: 0, width: s, height: s), cornerRadius: 0.24 * s, style: .continuous)
+            ctx.fill(tile, with: .linearGradient(Gradient(colors: [Color(rgb: 0xD9622F), Color(rgb: 0x9C3711)]),
+                                                 startPoint: .zero, endPoint: CGPoint(x: s, y: s)))
+            let page = CGRect(x: -0.23 * s, y: -0.29 * s, width: 0.46 * s, height: 0.58 * s)
+            let proofs: [(x: CGFloat, y: CGFloat, tilt: CGFloat, paper: UInt32)] = [(0.38, 0.45, -0.2, 0xF6CDB6), (0.59, 0.54, 0.1, 0xFFFFFF)]
+            for proof in proofs {
+                let place = CGAffineTransform(translationX: proof.x * s, y: proof.y * s).rotated(by: proof.tilt)
+                ctx.fill(Path(roundedRect: page, cornerRadius: 0.05 * s).applying(place), with: .color(Color(rgb: proof.paper)))
+                var print = Path(ellipseIn: CGRect(x: -0.12 * s, y: -0.18 * s, width: 0.24 * s, height: 0.24 * s))
+                print.addRect(CGRect(x: -0.14 * s, y: 0.12 * s, width: 0.28 * s, height: 0.07 * s))
+                ctx.fill(print.applying(place), with: .color(Color(rgb: 0xB13F14)))
+            }
+        }
+    }
 }
 
 struct TwinCheckLogic {
@@ -78,10 +177,10 @@ struct TwinCheckView: View {
                 .foregroundStyle(.primary)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 6)
-                .background(Area.speed.color.opacity(0.14), in: Capsule())
-                .overlay(Capsule().strokeBorder(Area.speed.color.opacity(0.25), lineWidth: 1))
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(GameInfo.twinCheck.tint.opacity(0.4), lineWidth: 1))
             SwipeSurface(labels: isSame == nil ? [:] : [.left: "Different", .right: "Same"],
-                         tint: Area.speed.color, isEnabled: isSame != nil, id: [cardID, resets],
+                         tint: GameInfo.twinCheck.ink, isEnabled: isSame != nil, id: [cardID, resets],
                          onSwipe: { answer($0 == .right) }) {
                 if let card {
                     let hue = Theme.palette[(card.color + 1) % Theme.palette.count]
@@ -90,7 +189,7 @@ struct TwinCheckView: View {
                         .foregroundStyle(Theme.gradient(hue))
                         .shadow(color: hue.deep.opacity(0.35), radius: 6, y: 4)
                         .frame(width: 190, height: 340)
-                        .background { Face(tint: Area.speed.color, radius: 28, deco: 150) }
+                        .background { ProofSheet() }
                         .id(cardID)
                         .transition(.asymmetric(insertion: .scale(scale: 0.9).combined(with: .opacity), removal: .opacity))
                 }
@@ -104,23 +203,30 @@ struct TwinCheckView: View {
         }
     }
 
-    /// Raised stimulus card: card colour, two faint tint circles in the corners, hairline edge, soft shadow.
-    private struct Face: View {
-        var tint: Color
-        var radius: CGFloat
-        var deco: CGFloat
+    /// The stimulus card: a trimmed sheet of paper with grey crop marks in its corners.
+    /// Grey lines only, so nothing on the sheet competes with the printed shape or its colour.
+    private struct ProofSheet: View {
         var body: some View {
-            let s = RoundedRectangle(cornerRadius: radius, style: .continuous)
+            let s = RoundedRectangle(cornerRadius: 14, style: .continuous)
             s.fill(Theme.card)
-                .overlay(alignment: .topTrailing) {
-                    Circle().fill(tint.opacity(0.08)).frame(width: deco, height: deco).offset(x: deco * 0.35, y: -deco * 0.35)
+                .shadow(color: .black.opacity(0.12), radius: 10, y: 6)
+                .overlay(CropMarks().stroke(Color.primary.opacity(0.22), lineWidth: 1.5))
+                .overlay(s.strokeBorder(Color.primary.opacity(0.08), lineWidth: 1))
+        }
+    }
+
+    private struct CropMarks: Shape {
+        func path(in rect: CGRect) -> Path {
+            var p = Path()
+            for (x, dx) in [(rect.minX + 22, CGFloat(-1)), (rect.maxX - 22, 1)] {
+                for (y, dy) in [(rect.minY + 22, CGFloat(-1)), (rect.maxY - 22, 1)] {
+                    p.move(to: CGPoint(x: x + 3 * dx, y: y))
+                    p.addLine(to: CGPoint(x: x + 14 * dx, y: y))
+                    p.move(to: CGPoint(x: x, y: y + 3 * dy))
+                    p.addLine(to: CGPoint(x: x, y: y + 14 * dy))
                 }
-                .overlay(alignment: .bottomLeading) {
-                    Circle().fill(tint.opacity(0.06)).frame(width: deco * 0.6, height: deco * 0.6).offset(x: -deco * 0.2, y: deco * 0.2)
-                }
-                .clipShape(s)
-                .overlay(s.strokeBorder(Color.primary.opacity(0.06), lineWidth: 1))
-                .shadow(color: .black.opacity(0.10), radius: 12, y: 6)
+            }
+            return p
         }
     }
 
