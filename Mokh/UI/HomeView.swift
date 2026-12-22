@@ -58,6 +58,7 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 24) {
             header
             sessionCard(plays: plays, levels: levels, wide: false)
+            DifficultyCard(plays: plays)
             ForEach(Area.allCases) { area in
                 let games = Catalog.games(in: area)
                 VStack(alignment: .leading, spacing: 12) {
@@ -91,6 +92,7 @@ struct HomeView: View {
         return VStack(alignment: .leading, spacing: 28) {
             header
             sessionCard(plays: plays, levels: levels, wide: true)
+            DifficultyCard(plays: plays)
             ForEach(Area.allCases) { area in
                 let games: [GameInfo] = Catalog.games(in: area)
                 let rows: [[GameInfo]] = chunked(games, by: columns)
@@ -138,7 +140,7 @@ struct HomeView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)).uppercased())
+            Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide))).textCase(.uppercase)
                 .font(Theme.text(.caption, .semibold)).tracking(1.2).foregroundStyle(.secondary)
             Text("Mokh").font(Theme.text(.largeTitle, .heavy)).accessibilityAddTraits(.isHeader)
         }
@@ -158,7 +160,7 @@ struct HomeView: View {
                 .font(Theme.title(20))
                 .foregroundStyle(area.ink)
             Spacer()
-            Text((Stats.areaIndex(area, in: plays).map { "\(Int($0.rounded())) · " } ?? "") + "\(games.count) games")
+            Text(Stats.areaIndex(area, in: plays).map { "\(Int($0.rounded())) · Games: \(games.count)" } ?? "Games: \(games.count)")
                 .font(Theme.text(.footnote)).foregroundStyle(.secondary)
         }
     }
@@ -188,7 +190,7 @@ struct HomeView: View {
         .buttonStyle(.plain)
         // One element with the card's own frame and a stable label.
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(game.name), \(level.map { "level \($0)" } ?? "new"), \(game.tagline)")
+        .accessibilityLabel([game.name, level.map { String(localized: "Level \($0)") } ?? String(localized: "New"), game.tagline].joined(separator: ", "))
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("game.\(game.id)")
     }
@@ -236,7 +238,7 @@ struct SessionCard: View {
                 startButton(picks)
             }
             HStack {
-                Text(streak > 0 ? "\(streak)-day streak" : "One round today starts a streak").font(Theme.text(.footnote, .semibold))
+                Text(streak > 0 ? "Day streak: \(streak)" : "One round today starts a streak").font(Theme.text(.footnote, .semibold))
                 Spacer()
                 week
             }
@@ -257,7 +259,7 @@ struct SessionCard: View {
         HStack(spacing: 8) {
             ForEach(picks) { game in
                 VStack(alignment: .leading, spacing: 6) {
-                    Image(systemName: game.symbol).font(.system(size: 15, weight: .bold))
+                    game.icon(26)
                     Text(game.name).font(Theme.text(.footnote, .bold))
                         .lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
                     Text(levels[game.id].map { "Level \($0)" } ?? "New").font(Theme.text(.caption2)).opacity(0.85)
@@ -314,18 +316,17 @@ struct GameCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ZStack(alignment: .bottomLeading) {
-                Theme.gradient(game.area.color)
-                Bubbles(spots: [(0.86, 0.0, 48, 0.14), (0.5, 0.95, 27, 0.10)])
-                Image(systemName: game.symbol)
-                    .font(.system(size: 34, weight: .bold))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.2), radius: 3, y: 2)
-                    .padding(12)
+                if let art = game.art {
+                    art.backdrop()
+                } else {
+                    Theme.gradient(game.tint)
+                }
+                game.icon(60).padding(12)
                 Text(level.map { "LEVEL \($0)" } ?? "NEW")
                     .font(Theme.text(.caption, .heavy))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 8).padding(.vertical, 4)
-                    .background(.black.opacity(0.18), in: Capsule())
+                    .background(.black.opacity(0.55), in: Capsule())
                     .padding(8)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                     .accessibilityLabel(level.map { "Level \($0)" } ?? "New")
@@ -343,7 +344,7 @@ struct GameCard: View {
                     .multilineTextAlignment(.leading)
                 // Progress toward the top level.
                 ProgressView(value: Double(level ?? 0), total: Double(GameSession.maxLevel))
-                    .tint(game.area.color)
+                    .tint(game.tint)
                     .padding(.top, 4)
                     .accessibilityHidden(true)
             }

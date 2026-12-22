@@ -18,7 +18,10 @@ enum Theme {
         Color(red: 0.62, green: 0.38, blue: 0.88), // purple
         Color(red: 0.96, green: 0.55, blue: 0.13), // orange
     ]
-    static let paletteNames = ["RED", "BLUE", "YELLOW", "GREEN", "PURPLE", "ORANGE"]
+    static let paletteNames = [String(localized: "RED"), String(localized: "BLUE"), String(localized: "YELLOW"),
+                               String(localized: "GREEN"), String(localized: "PURPLE"), String(localized: "ORANGE")]
+    /// Stable names of the same colours for accessibility identifiers: never localized.
+    static let paletteIDs = ["red", "blue", "yellow", "green", "purple", "orange"]
 
     /// SF Symbols used as neutral stimuli shapes.
     static let shapes = ["circle.fill", "square.fill", "triangle.fill", "diamond.fill",

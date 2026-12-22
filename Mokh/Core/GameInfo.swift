@@ -7,12 +7,12 @@ enum Area: String, CaseIterable, Codable, Identifiable {
 
     var title: String {
         switch self {
-        case .speed: "Speed"
-        case .memory: "Memory"
-        case .attention: "Attention"
-        case .flexibility: "Flexibility"
-        case .problem: "Problem Solving"
-        case .math: "Math"
+        case .speed: String(localized: "Speed", comment: "Training area")
+        case .memory: String(localized: "Memory", comment: "Training area")
+        case .attention: String(localized: "Attention", comment: "Training area")
+        case .flexibility: String(localized: "Flexibility", comment: "Training area")
+        case .problem: String(localized: "Problem Solving", comment: "Training area")
+        case .math: String(localized: "Math", comment: "Training area")
         }
     }
 
@@ -80,6 +80,8 @@ struct GameInfo: Identifiable {
     /// Raw score of a strong round; a score equal to it maps to an index of about 632 (see Stats).
     let refScore: Double
     let makeView: @MainActor (GameSession) -> AnyView
+    /// The game's own colours, backdrop and icon.
+    var art: GameArt? = nil
 }
 
 extension GameInfo: Hashable {

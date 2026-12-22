@@ -77,7 +77,7 @@ struct RootView: View {
                 context.insert(PlayRecord(gameID: game.id, date: .now.addingTimeInterval(-day * 86_400),
                                           score: Int(game.refScore * max(skill, 0.1)), correct: 20 + round * 2,
                                           wrong: max(1, 6 - round / 2), peakLevel: level + 1, endLevel: level,
-                                          bestStreak: 5 + round))
+                                          bestStreak: 5 + round, difficulty: round < 6 ? .easy : .medium))
             }
         }
     }

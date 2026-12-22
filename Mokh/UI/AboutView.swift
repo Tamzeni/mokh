@@ -9,7 +9,7 @@ struct AboutView: View {
         let info = Bundle.main.infoDictionary
         let short = info?["CFBundleShortVersionString"] as? String ?? "?"
         let build = info?["CFBundleVersion"] as? String ?? "?"
-        return "Version \(short) (\(build))"
+        return String(localized: "Version \(short) (\(build))")
     }
 
     /// The OFL text bundled beside the font (Mokh/Fonts/OFL.txt).
@@ -64,7 +64,7 @@ struct AboutView: View {
         }
     }
 
-    private func section(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
+    private func section(_ title: LocalizedStringKey, @ViewBuilder _ content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title).font(Theme.title(20)).accessibilityAddTraits(.isHeader)
             content()
@@ -73,7 +73,7 @@ struct AboutView: View {
         .card()
     }
 
-    private func link(_ title: String, _ symbol: String, _ url: String) -> some View {
+    private func link(_ title: LocalizedStringKey, _ symbol: String, _ url: String) -> some View {
         Link(destination: URL(string: url)!) {
             Label(title, systemImage: symbol).font(Theme.text(.body, .medium))
         }
