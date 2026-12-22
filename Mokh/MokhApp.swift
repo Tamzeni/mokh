@@ -35,9 +35,12 @@ enum Launch {
     static let demoData = ProcessInfo.processInfo.arguments.contains("-demoData")
     /// `-statsTab` opens on the Stats tab (used for screenshots).
     static let statsTab = ProcessInfo.processInfo.arguments.contains("-statsTab")
+    /// `-colorMarks` shows the colour signs as if Differentiate Without Color were on.
+    static let colorMarks = ProcessInfo.processInfo.arguments.contains("-colorMarks")
     /// `-queue <id,id,...>` plays those games back to back from Home, how-to included (used by the UI tests).
     static let queue: [String] = (UserDefaults.standard.string(forKey: "queue") ?? "").split(separator: ",").map(String.init)
 #else
+    static let colorMarks = false
     static let queue: [String] = []
     static let statsTab = false
     static let demoData = false

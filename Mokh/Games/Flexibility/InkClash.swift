@@ -222,6 +222,7 @@ struct InkClashView: View {
                     .minimumScaleFactor(0.3)
                     .padding(.horizontal, 14)
                     .frame(maxWidth: .infinity, minHeight: 176)
+                    .overlay(alignment: .bottom) { ColorMark(color: trial.ink, size: 34).padding(.bottom, 10) }
                     .background(Theme.card)
                     .id(trialID)
                     .transition(.scale(scale: 0.9).combined(with: .opacity))
@@ -314,6 +315,7 @@ struct InkClashView: View {
                                     .padding(2)
                                     .background(.white, in: Capsule())
                                     .frame(width: 42, height: 20)
+                                    .overlay { ColorMark(color: c, size: 19) }
                                 Text(Theme.paletteNames[c])
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.4)

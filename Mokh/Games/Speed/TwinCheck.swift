@@ -179,10 +179,11 @@ struct TwinCheckView: View {
                          tint: GameInfo.twinCheck.ink, isEnabled: isSame != nil, id: [cardID, resets],
                          onSwipe: { answer($0 == .right) }) {
                 if let card {
-                    let hue = Theme.palette[(card.color + 1) % Theme.palette.count]
+                    let color = (card.color + 1) % Theme.palette.count, hue = Theme.palette[color]
                     Image(systemName: Theme.shapes[card.shape])
                         .font(.system(size: 120))
                         .foregroundStyle(Theme.gradient(hue))
+                        .colorMark(color, on: 120)
                         .shadow(color: hue.deep.opacity(0.35), radius: 6, y: 4)
                         .frame(width: 190, height: 340)
                         .background { ProofSheet() }

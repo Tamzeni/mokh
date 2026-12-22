@@ -325,6 +325,7 @@ struct HoldFireView: View {
                     Image(systemName: HoldFireLogic.shapes[trial.item.shape])
                         .font(.system(size: 130))
                         .foregroundStyle(Theme.gradient(c))
+                        .colorMark(trial.item.color, on: 130)
                         .shadow(color: c.deep.opacity(0.35), radius: 8, y: 5)
                         // A soft pool of its own colour underneath. A radial gradient, not a blur.
                         .background {
@@ -410,11 +411,11 @@ struct HoldFireView: View {
     @ViewBuilder private func ruleIcon(_ rule: HoldFireLogic.Rule) -> some View {
         switch rule {
         case .color(let c):
-            Image(systemName: "paintbrush.pointed.fill").foregroundStyle(Theme.gradient(Theme.palette[c]))
+            Image(systemName: "paintbrush.pointed.fill").foregroundStyle(Theme.gradient(Theme.palette[c])).colorMark(c, on: 44)
         case .shape(let s):
             Image(systemName: HoldFireLogic.shapes[s]).foregroundStyle(Theme.gradient(Color(.systemGray)))
         case .both(let s, let c):
-            Image(systemName: HoldFireLogic.shapes[s]).foregroundStyle(Theme.gradient(Theme.palette[c]))
+            Image(systemName: HoldFireLogic.shapes[s]).foregroundStyle(Theme.gradient(Theme.palette[c])).colorMark(c, on: 44)
         }
     }
 

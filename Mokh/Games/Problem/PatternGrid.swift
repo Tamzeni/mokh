@@ -394,6 +394,7 @@ private struct FigureView: View {
                 Image(systemName: Theme.shapes[puzzle.shapes[figure.shape]])
                     .font(.system(size: glyph))
                     .foregroundStyle(Self.fill(Theme.palette[puzzle.colors[figure.color]]))
+                    .colorMark(puzzle.colors[figure.color], on: glyph * 1.2)
                     .offset(x: spots[j].x * side, y: spots[j].y * side)
             }
         }

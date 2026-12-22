@@ -318,6 +318,7 @@ struct QuickSortView: View {
                         Image(systemName: Theme.shapes[item.shape])
                             .font(.system(size: 76))
                             .foregroundStyle(Theme.gradient(hue))
+                            .colorMark(item.color, on: 76)
                             .shadow(color: hue.deep.opacity(0.35), radius: 4, y: 3)
                             .frame(width: 130, height: 130)
                             .background { QuickSortParcel() }
@@ -448,10 +449,13 @@ private struct QuickSortBin: View {
     }
 
     private func chip(_ i: Int) -> some View {
-        Text(Theme.paletteNames[i])
-            .font(Theme.body(15).weight(.heavy))
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
+        VStack(spacing: 4) {
+            ColorMark(color: i, size: 24)
+            Text(Theme.paletteNames[i])
+                .font(Theme.body(15).weight(.heavy))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
             .foregroundStyle(.white)
             .shadow(color: .black.opacity(0.18), radius: 1, y: 1)
             .padding(.horizontal, 8)
