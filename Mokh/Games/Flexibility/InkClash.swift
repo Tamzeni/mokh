@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let inkClash = GameInfo(
         id: "inkClash",
-        name: "Ink Trap",
+        name: String(localized: "Ink Trap"),
         area: .flexibility,
-        tagline: "Ink or word? Do not take the bait.",
+        tagline: String(localized: "Ink or word? Do not take the bait."),
         symbol: "paintpalette.fill",
         howTo: [
-            HowToStep(symbol: "paintbrush.pointed.fill", title: "Ink",
-                      text: "A colour word appears in coloured ink. When the cue says INK, tap the colour of the ink."),
-            HowToStep(symbol: "textformat", title: "Word",
-                      text: "Later the cue can say WORD. Then tap the colour the word spells, whatever its ink."),
-            HowToStep(symbol: "bolt.fill", title: "Do not take the bait",
-                      text: "Later: more colours, more clashes between word and ink, and a cue that switches without warning."),
+            HowToStep(symbol: "paintbrush.pointed.fill", title: String(localized: "Ink"),
+                      text: String(localized: "A colour word appears in coloured ink. When the cue says INK, tap the colour of the ink.")),
+            HowToStep(symbol: "textformat", title: String(localized: "Word"),
+                      text: String(localized: "Later the cue can say WORD. Then tap the colour the word spells, whatever its ink.")),
+            HowToStep(symbol: "bolt.fill", title: String(localized: "Do not take the bait"),
+                      text: String(localized: "Later: more colours, more clashes between word and ink, and a cue that switches without warning.")),
         ],
         // ~46 correct at ~1.2 s each with ~4 slips, level peaks near 11: average level ~6 -> 46 x 10 x 6 = 2760
         refScore: 2800,
@@ -129,7 +129,7 @@ struct InkClashView: View {
                             .padding(.horizontal, 8)
                         }
                         .buttonStyle(ChoiceButtonStyle(tint: Color(.systemGray)))
-                        .accessibilityIdentifier("answer.\(Theme.paletteNames[c].lowercased())")
+                        .accessibilityIdentifier("answer.\(Theme.paletteIDs[c])")
                     }
                 }
             }

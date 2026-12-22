@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let shapeShift = GameInfo(
         id: "shapeShift",
-        name: "Rule Hunt",
+        name: String(localized: "Rule Hunt"),
         area: .flexibility,
-        tagline: "Crack the hidden rule. Then crack it again.",
+        tagline: String(localized: "Crack the hidden rule. Then crack it again."),
         symbol: "square.stack.3d.up.fill",
         howTo: [
-            HowToStep(symbol: "square.stack.3d.up.fill", title: "Sort the card",
-                      text: "Drag the card onto its pile, or tap the pile. It matches one pile by shape, one by colour and one by count."),
-            HowToStep(symbol: "questionmark.circle.fill", title: "Crack the rule",
-                      text: "Nobody tells you the rule. Read the Right and Wrong after each sort."),
-            HowToStep(symbol: "arrow.triangle.2.circlepath", title: "It changes",
-                      text: "After a run of right sorts, the rule switches without warning. The first miss after a switch is free."),
+            HowToStep(symbol: "square.stack.3d.up.fill", title: String(localized: "Sort the card"),
+                      text: String(localized: "Drag the card onto its pile, or tap the pile. It matches one pile by shape, one by colour and one by count.")),
+            HowToStep(symbol: "questionmark.circle.fill", title: String(localized: "Crack the rule"),
+                      text: String(localized: "Nobody tells you the rule. Read the Right and Wrong after each sort.")),
+            HowToStep(symbol: "arrow.triangle.2.circlepath", title: String(localized: "It changes"),
+                      text: String(localized: "After a run of right sorts, the rule switches without warning. The first miss after a switch is free.")),
         ],
         // ~42 sorts at ~1.4 s, ~7 rule changes (7 free misses) and ~4 real misses -> ~31 scored, level peaks near 7:
         // average level ~4 -> 31 x 10 x 4 = 1240

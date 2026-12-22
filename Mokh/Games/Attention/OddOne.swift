@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let oddOne = GameInfo(
         id: "oddOne",
-        name: "Misfit",
+        name: String(localized: "Misfit"),
         area: .attention,
-        tagline: "Spot the one that does not fit.",
+        tagline: String(localized: "Spot the one that does not fit."),
         symbol: "magnifyingglass",
         howTo: [
-            HowToStep(symbol: "square.grid.3x3.fill", title: "Scan the field",
-                      text: "A crowd of look-alikes appears. Exactly one is different."),
-            HowToStep(symbol: "hand.tap.fill", title: "Tap the misfit",
-                      text: "Tap it fast. Miss, and it shows you where it was hiding."),
-            HowToStep(symbol: "paintpalette.fill", title: "It gets subtle",
-                      text: "Later: more items and smaller differences, like a slight turn, a shade of colour, or a mix of shapes and colours."),
+            HowToStep(symbol: "square.grid.3x3.fill", title: String(localized: "Scan the field"),
+                      text: String(localized: "A crowd of look-alikes appears. Exactly one is different.")),
+            HowToStep(symbol: "hand.tap.fill", title: String(localized: "Tap the misfit"),
+                      text: String(localized: "Tap it fast. Miss, and it shows you where it was hiding.")),
+            HowToStep(symbol: "paintpalette.fill", title: String(localized: "It gets subtle"),
+                      text: String(localized: "Later: more items and smaller differences, like a slight turn, a shade of colour, or a mix of shapes and colours.")),
         ],
         refScore: 3100, // ~48 trials of ~1.25 s, ~44 correct at a mean level of ~7: 44 x 7 x 10
         makeView: { AnyView(OddOneView(session: $0)) }

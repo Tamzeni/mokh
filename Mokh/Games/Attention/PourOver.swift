@@ -6,17 +6,17 @@ import SwiftUI
 extension GameInfo {
     static let pourOver = GameInfo(
         id: "pourOver",
-        name: "Fill Line",
+        name: String(localized: "Fill Line"),
         area: .attention,
-        tagline: "Cut every charge right on the line.",
+        tagline: String(localized: "Cut every charge right on the line."),
         symbol: "bolt.batteryblock.fill",
         howTo: [
-            HowToStep(symbol: "bolt.batteryblock.fill", title: "Cells are charging",
-                      text: "Every cell charges at its own pace. The brackets beside it mark where the charge should stop."),
-            HowToStep(symbol: "hand.tap.fill", title: "Tap to cut",
-                      text: "Tap a cell while the glow sits inside its brackets. Too low, too high or overloaded is a miss."),
-            HowToStep(symbol: "bolt.horizontal.fill", title: "Juggle them all",
-                      text: "More cells join as you climb. Some take a second charge on top of the first, and some feeds flicker on and off."),
+            HowToStep(symbol: "bolt.batteryblock.fill", title: String(localized: "Cells are charging"),
+                      text: String(localized: "Every cell charges at its own pace. The brackets beside it mark where the charge should stop.")),
+            HowToStep(symbol: "hand.tap.fill", title: String(localized: "Tap to cut"),
+                      text: String(localized: "Tap a cell while the glow sits inside its brackets. Too low, too high or overloaded is a miss.")),
+            HowToStep(symbol: "bolt.horizontal.fill", title: String(localized: "Juggle them all"),
+                      text: String(localized: "More cells join as you climb. Some take a second charge on top of the first, and some feeds flicker on and off.")),
         ],
         // ~33 orders: levels 1-6 three each (630) + levels 7-10 three each at ~1.33 stages (1360) + 2 at 11 (290) = ~2280, less a few misses
         refScore: 2000,

@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let scaleSense = GameInfo(
         id: "scaleSense",
-        name: "Heavyweight",
+        name: String(localized: "Heavyweight"),
         area: .problem,
-        tagline: "Read the scales. Call heaviest or lightest.",
+        tagline: String(localized: "Read the scales. Call heaviest or lightest."),
         symbol: "scalemass.fill",
         howTo: [
-            HowToStep(symbol: "scalemass.fill", title: "Read the scales",
-                      text: "Each scale dips toward the heavier side. A flat scale means a tie."),
-            HowToStep(symbol: "arrow.down.circle.fill", title: "Find the one asked for",
-                      text: "Put the clues together and tap the heaviest shape, or the lightest when asked."),
-            HowToStep(symbol: "square.stack.3d.up.fill", title: "More to weigh",
-                      text: "Later: more shapes, more scales and pans holding several shapes at once."),
+            HowToStep(symbol: "scalemass.fill", title: String(localized: "Read the scales"),
+                      text: String(localized: "Each scale dips toward the heavier side. A flat scale means a tie.")),
+            HowToStep(symbol: "arrow.down.circle.fill", title: String(localized: "Find the one asked for"),
+                      text: String(localized: "Put the clues together and tap the heaviest shape, or the lightest when asked.")),
+            HowToStep(symbol: "square.stack.3d.up.fill", title: String(localized: "More to weigh"),
+                      text: String(localized: "Later: more shapes, more scales and pans holding several shapes at once.")),
         ],
         // ~20 puzzles: 6 at ~1.5 s (L1-2) + 6 at ~2.5 s (L3-4) + 3 at ~3 s (L5) + 5 at ~4.5 s (L6-7) = 55.5 s; (3 x (1+...+6) + 2 x 7) x 25 = 1925
         refScore: 1900,

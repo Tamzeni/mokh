@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let backTrack = GameInfo(
         id: "backTrack",
-        name: "Rewind",
+        name: String(localized: "Rewind"),
         area: .memory,
-        tagline: "Match the symbol from N steps back.",
+        tagline: String(localized: "Match the symbol from N steps back."),
         symbol: "arrow.uturn.backward.circle.fill",
         howTo: [
-            HowToStep(symbol: "rectangle.stack.fill", title: "A stream of symbols",
-                      text: "Symbols arrive one at a time. Just memorise the first few."),
-            HowToStep(symbol: "2.circle.fill", title: "Look N steps back",
-                      text: "In 2-back, fling the card right if the symbol matches the one two steps earlier. Otherwise fling it left."),
-            HowToStep(symbol: "timer", title: "Answer in time",
-                      text: "Each symbol waits only so long. Later: more symbols, near misses and a bigger N."),
+            HowToStep(symbol: "rectangle.stack.fill", title: String(localized: "A stream of symbols"),
+                      text: String(localized: "Symbols arrive one at a time. Just memorise the first few.")),
+            HowToStep(symbol: "2.circle.fill", title: String(localized: "Look N steps back"),
+                      text: String(localized: "In 2-back, fling the card right if the symbol matches the one two steps earlier. Otherwise fling it left.")),
+            HowToStep(symbol: "timer", title: String(localized: "Answer in time"),
+                      text: String(localized: "Each symbol waits only so long. Later: more symbols, near misses and a bigger N.")),
         ],
         // ~38 right in 60 s: 21 at 2-back mean L4 (21*5*4*2 = 840) + 17 at 3-back mean L10 (17*5*10*3 = 2550) = 3390
         refScore: 3400,

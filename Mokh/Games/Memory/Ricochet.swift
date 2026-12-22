@@ -6,17 +6,17 @@ import SwiftUI
 extension GameInfo {
     static let ricochet = GameInfo(
         id: "ricochet",
-        name: "Blind Bounce",
+        name: String(localized: "Blind Bounce"),
         area: .memory,
-        tagline: "Learn the walls. Call where the ball exits.",
+        tagline: String(localized: "Learn the walls. Call where the ball exits."),
         symbol: "arrow.turn.down.right",
         howTo: [
-            HowToStep(symbol: "square.grid.3x3", title: "Learn the walls",
-                      text: "Short angled walls flash up on the board, then hide."),
-            HowToStep(symbol: "arrow.turn.down.right", title: "Follow the ball",
-                      text: "A ball rolls in from the arrow. It runs straight and turns a corner every time it bounces off a wall."),
-            HowToStep(symbol: "hand.tap.fill", title: "Tap the exit",
-                      text: "Tap the edge spot where the ball rolls out. Later: more walls, bigger boards and a shorter look."),
+            HowToStep(symbol: "square.grid.3x3", title: String(localized: "Learn the walls"),
+                      text: String(localized: "Short angled walls flash up on the board, then hide.")),
+            HowToStep(symbol: "arrow.turn.down.right", title: String(localized: "Follow the ball"),
+                      text: String(localized: "A ball rolls in from the arrow. It runs straight and turns a corner every time it bounces off a wall.")),
+            HowToStep(symbol: "hand.tap.fill", title: String(localized: "Tap the exit"),
+                      text: String(localized: "Tap the edge spot where the ball rolls out. Later: more walls, bigger boards and a shorter look.")),
         ],
         // ~11 trials of ~5.3 s, 3 per level, measured mean walls hit 1.12/1.10/1.23/2.09 at L1-L4:
         // 12*(3*1*1.12 + 3*2*1.10 + 3*3*1.23 + 2*4*2.09) = 12*37.7 = 453, minus a miss
