@@ -2,9 +2,9 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
-## Unreleased (1.4.0, in progress)
+## 1.4.0 - 2026-12-22
 
-Planned for the next version. Follow it in the [1.4.0 milestone](https://github.com/Tamzeni/mokh/milestone/1).
+On TestFlight. It goes to the App Store after 1.3.0 is approved.
 
 - Three difficulties for every game: Easy, Medium and Hard. Rounds still adapt, inside the band you choose.
 - Points for every round, and a suggestion to move up a difficulty that you can accept or turn down.
