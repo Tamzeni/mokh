@@ -19,8 +19,148 @@ extension GameInfo {
         ],
         // ~33 correct at ~1.8 s each: levels 1-11 three each = 10 x 3 x 66 = 1980
         refScore: 2000,
-        makeView: { AnyView(GreaterSideView(session: $0)) }
+        makeView: { AnyView(GreaterSideView(session: $0)) },
+        art: GameArt(tint: Color(rgb: 0x983018), ink: .dual(0x74290F, 0xF7B798),
+                     backdrop: { RopeBridgeBackdrop() }, icon: { RopeBridgeIcon() })
     )
+}
+
+// MARK: - World: two terraced hillsides and a rope bridge
+
+/// Clay terraces step down from both sides into a valley, with a rope bridge hung level between them.
+/// The right side is the left one mirrored and the bridge sags from its exact middle: any difference would hint at an answer.
+/// Sized by the short side and pinned to the bottom, so only sky sits behind the two slabs.
+private struct RopeBridgeBackdrop: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        LinearGradient(colors: [tone(0xFBF5EC, 0x1A1413), tone(0xF6E3D0, 0x2C1E1A)], startPoint: .top, endPoint: .bottom)
+            .overlay { Canvas { ctx, size in draw(ctx, size) } }
+    }
+
+    private func tone(_ light: UInt32, _ dark: UInt32) -> Color { Color(rgb: scheme == .dark ? dark : light) }
+
+    private func draw(_ ctx: GraphicsContext, _ size: CGSize) {
+        let w = size.width, h = size.height, u = min(w, h)
+        let mirror = CGAffineTransform(a: -1, b: 0, c: 0, d: 1, tx: w, ty: 0)
+        func both(_ path: Path, _ color: Color) {
+            ctx.fill(path, with: .color(color))
+            ctx.fill(path.applying(mirror), with: .color(color))
+        }
+
+        // Thin level clouds at the side edges, then two pale far slopes that meet in the middle of the valley.
+        for (y, reach) in [(CGFloat(0.3), CGFloat(0.16)), (0.33, 0.09), (0.55, 0.12)] {
+            both(Path(roundedRect: CGRect(x: -0.05 * u, y: y * h, width: (reach + 0.05) * u, height: 0.018 * u), cornerRadius: 0.009 * u),
+                 tone(0xF3DFCC, 0x33241F))
+        }
+        for (side, middle, color) in [(CGFloat(0.5), CGFloat(0.2), tone(0xF2DAC5, 0x33231E)), (0.36, 0.1, tone(0xEBCBB3, 0x3D2A23))] {
+            var slope = Path()
+            slope.move(to: CGPoint(x: 0, y: h - side * u))
+            slope.addQuadCurve(to: CGPoint(x: w / 2, y: h - middle * u), control: CGPoint(x: 0.3 * w, y: h - middle * u))
+            slope.addQuadCurve(to: CGPoint(x: w, y: h - side * u), control: CGPoint(x: 0.7 * w, y: h - middle * u))
+            slope.addLine(to: CGPoint(x: w, y: h))
+            slope.addLine(to: CGPoint(x: 0, y: h))
+            ctx.fill(slope, with: .color(color))
+        }
+
+        // A still pool on the valley floor.
+        ctx.fill(Path(ellipseIn: CGRect(x: w / 2 - 0.2 * u, y: h - 0.05 * u, width: 0.4 * u, height: 0.1 * u)), with: .color(tone(0xCBD8D3, 0x3C4F50)))
+
+        // Terraces from the back to the front: an earth wall under a planted strip, with slim cypresses standing on it.
+        let crop = tone(0xB9BE93, 0x4C5338), tree = tone(0x8E9B72, 0x5E6847)
+        let terraces: [(reach: CGFloat, top: CGFloat, earth: Color, trees: [CGFloat])] = [
+            (0.11, 0.44, tone(0xE3B297, 0x4C3026), [0.03, 0.07]), (0.19, 0.35, tone(0xDCA486, 0x57352A), [0.14]),
+            (0.26, 0.26, tone(0xD49676, 0x623A2C), []), (0.33, 0.175, tone(0xCB8866, 0x6D3F2F), [0.05, 0.1]),
+            (0.4, 0.09, tone(0xC27B58, 0x784533), [0.2])]
+        for terrace in terraces {
+            let top: CGFloat = h - terrace.top * u, edge: CGFloat = terrace.reach * u
+            for x in terrace.trees {
+                var cypress = Path()
+                cypress.move(to: CGPoint(x: x * u, y: top - 0.1 * u))
+                cypress.addQuadCurve(to: CGPoint(x: x * u, y: top + 0.01 * u), control: CGPoint(x: (x + 0.032) * u, y: top - 0.02 * u))
+                cypress.addQuadCurve(to: CGPoint(x: x * u, y: top - 0.1 * u), control: CGPoint(x: (x - 0.032) * u, y: top - 0.02 * u))
+                both(cypress, tree)
+            }
+            var wall = Path()
+            wall.move(to: CGPoint(x: 0, y: top))
+            wall.addLine(to: CGPoint(x: edge - 0.02 * u, y: top))
+            wall.addQuadCurve(to: CGPoint(x: edge + 0.012 * u, y: top + 0.04 * u), control: CGPoint(x: edge + 0.005 * u, y: top))
+            wall.addLine(to: CGPoint(x: edge + 0.04 * u, y: h))
+            wall.addLine(to: CGPoint(x: 0, y: h))
+            wall.closeSubpath()
+            both(wall, terrace.earth)
+            both(Path(CGRect(x: 0, y: top, width: edge + 0.04 * u, height: 0.016 * u)).intersection(wall), crop)
+        }
+
+        // The bridge, hung between the third terraces: posts, hand rope, hangers and planks.
+        let foot: CGFloat = 0.245 * u, deck: CGFloat = h - 0.262 * u, rail: CGFloat = 0.07 * u
+        let rope = tone(0x8A5A42, 0xB98B70), plank = tone(0xA06A4C, 0x9A6B52)
+        func hang(_ t: CGFloat, _ lift: CGFloat) -> CGPoint {
+            CGPoint(x: foot + (w - 2 * foot) * t, y: deck - lift + 0.2 * u * t * (1 - t))
+        }
+        let count = max(8, Int((w - 2 * foot) / (0.04 * u)))
+        var ropes = Path(), planks = Path()
+        ropes.move(to: hang(0, rail))
+        for i in 0..<count {
+            let a = CGFloat(i) / CGFloat(count), step: CGFloat = 1 / CGFloat(count)
+            planks.move(to: hang(a + 0.14 * step, 0))
+            planks.addLine(to: hang(a + 0.86 * step, 0))
+            ropes.addLine(to: hang(a + step, rail))
+            if i > 0 {
+                ropes.move(to: hang(a, 0))
+                ropes.addLine(to: hang(a, rail))
+                ropes.move(to: hang(a + step, rail))
+            }
+        }
+        ctx.stroke(ropes, with: .color(rope), lineWidth: 0.004 * u)
+        ctx.stroke(planks, with: .color(plank), lineWidth: 0.014 * u)
+        both(Path(roundedRect: CGRect(x: foot - 0.009 * u, y: deck - 0.088 * u, width: 0.018 * u, height: 0.1 * u), cornerRadius: 0.005 * u), rope)
+    }
+}
+
+/// Two equal clay hillsides with a timber bridge hung between them.
+private struct RopeBridgeIcon: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let s: CGFloat = min(size.width, size.height)
+            let square = CGRect(x: 0, y: 0, width: s, height: s)
+            ctx.clip(to: Path(roundedRect: square, cornerRadius: 0.24 * s, style: .continuous))
+            ctx.fill(Path(square), with: .linearGradient(Gradient(colors: [Color(rgb: 0xFBE3CB), Color(rgb: 0xE9A881)]),
+                                                         startPoint: .zero, endPoint: CGPoint(x: 0, y: s)))
+            let mirror = CGAffineTransform(a: -1, b: 0, c: 0, d: 1, tx: s, ty: 0)
+            let steps: [(reach: CGFloat, top: CGFloat, earth: UInt32)] = [(0.15, 0.2, 0xC4694A), (0.27, 0.46, 0x9C4325), (0.37, 0.74, 0x74290F)]
+            for step in steps {
+                let wall = Path(roundedRect: CGRect(x: -0.2 * s, y: step.top * s, width: (step.reach + 0.2) * s, height: s), cornerRadius: 0.06 * s)
+                let strip = Path(CGRect(x: 0, y: step.top * s, width: s, height: 0.05 * s)).intersection(wall)
+                for side in [CGAffineTransform.identity, mirror] {
+                    ctx.fill(wall.applying(side), with: .color(Color(rgb: step.earth)))
+                    ctx.fill(strip.applying(side), with: .color(Color(rgb: 0xA9B27C)))
+                }
+            }
+            // Posts, hand rope and deck. The deck is one timber band with thin gaps, and it hangs almost level.
+            func hang(_ t: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: (0.23 + 0.54 * t) * s, y: (y + 0.24 * t * (1 - t)) * s) }
+            var ropes = Path(), deck = Path(), gaps = Path(), posts = Path()
+            ropes.move(to: hang(0, 0.32))
+            deck.move(to: hang(0, 0.485))
+            for i in 1...6 {
+                let t = CGFloat(i) / 6
+                ropes.addLine(to: hang(t, 0.32))
+                deck.addLine(to: hang(t, 0.485))
+                guard i < 6 else { continue }
+                gaps.move(to: hang(t, 0.32))
+                gaps.addLine(to: hang(t, 0.52))
+            }
+            for t in [CGFloat(0), 1] {
+                posts.move(to: hang(t, 0.27))
+                posts.addLine(to: hang(t, 0.52))
+            }
+            let timber = Color(rgb: 0x5A2410)
+            ctx.stroke(deck, with: .color(Color(rgb: 0xB9793F)), style: StrokeStyle(lineWidth: 0.07 * s, lineJoin: .round))
+            ctx.stroke(gaps, with: .color(timber), lineWidth: 0.016 * s)
+            ctx.stroke(ropes, with: .color(timber), lineWidth: 0.025 * s)
+            ctx.stroke(posts, with: .color(timber), style: StrokeStyle(lineWidth: 0.055 * s, lineCap: .round))
+        }
+    }
 }
 
 struct GreaterSideLogic {
@@ -44,8 +184,8 @@ struct GreaterSideLogic {
             switch self {
             case let .ops(n, o):
                 zip(o, n.dropFirst()).reduce(ArithOp.text(n[0])) { "\($0) \($1.0.symbol) \(ArithOp.text($1.1))" }
-            case let .fraction(n, d, x): "\(n)/\(d) of \(x)"
-            case let .percent(p, x): "\(p)% of \(x)"
+            case let .fraction(n, d, x): String(localized: "\(ArithOp.text(n))/\(ArithOp.text(d)) of \(ArithOp.text(x))")
+            case let .percent(p, x): String(localized: "\(ArithOp.text(p))% of \(ArithOp.text(x))")
             }
         }
     }
@@ -156,21 +296,25 @@ struct GreaterSideView: View {
             Spacer()
             Text("Tap the bigger side")
                 .font(Theme.body(16).weight(.bold))
-                .foregroundStyle(Area.math.ink)
+                .foregroundStyle(GameInfo.greaterSide.ink)
                 .padding(.horizontal, 14).padding(.vertical, 6)
-                .background(Area.math.color.opacity(0.14), in: Capsule())
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(GameInfo.greaterSide.tint.opacity(0.4), lineWidth: 1))
             if let problem {
                 VStack(spacing: 16) {
-                    HStack(spacing: 12) {
-                        side(problem.left, .left, id: "answer.left", mirror: false)
-                        side(problem.right, .right, id: "answer.right", mirror: true)
+                    GeometryReader { geo in
+                        let size = Self.fontSize(problem, room: (geo.size.width - 12) / 2 - 24)
+                        HStack(spacing: 12) {
+                            side(problem.left, .left, id: "answer.left", fontSize: size)
+                            side(problem.right, .right, id: "answer.right", fontSize: size)
+                        }
                     }
                     .frame(height: 200)
                     .id(serial)
                     .transition(.scale(scale: 0.9).combined(with: .opacity))
                     if problem.allowsEqual {
                         Button { answer(.equal) } label: { Text("Equal") }
-                            .buttonStyle(ChoiceButtonStyle(tint: .gray))
+                            .buttonStyle(ChoiceButtonStyle(tint: Color(rgb: 0x6B5B4E)))
                             .accessibilityIdentifier("answer.equal")
                     }
                 }
@@ -182,25 +326,30 @@ struct GreaterSideView: View {
         .task { deal() }
     }
 
-    private func side(_ e: GreaterSideLogic.Expr, _ s: GreaterSideLogic.Side, id: String, mirror: Bool) -> some View {
+    /// One size for both sides, set by the wider one, so neither looks like the bigger number.
+    private static func fontSize(_ p: GreaterSideLogic.Problem, room: CGFloat) -> CGFloat {
+        let largest: CGFloat = 40
+        let font = Theme.uiFont(largest, weight: 800)
+        let widths = [p.left.text, p.right.text].map { text -> CGFloat in
+            // The board uses equal-width digits, so measure every digit as a zero.
+            let zeros = String(text.map { $0.isNumber ? "0" : $0 })
+            return (zeros as NSString).size(withAttributes: [.font: font]).width
+        }
+        return largest * min(1, 0.98 * room / max(1, widths[0], widths[1]))
+    }
+
+    private func side(_ e: GreaterSideLogic.Expr, _ s: GreaterSideLogic.Side, id: String, fontSize: CGFloat) -> some View {
         Button { answer(s) } label: {
-            Text(e.text)
-                .font(Theme.number(30))
+            Text(verbatim: e.text)
+                .font(Theme.number(fontSize))
                 .lineLimit(1)
                 .minimumScaleFactor(0.4)
-                .padding(.horizontal, 10)
+                .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background {
-                    // Soft decorative circles on the face, as on the home cards; mirrored per side.
-                    ZStack {
-                        Circle().fill(.white.opacity(0.13)).frame(width: 120).offset(x: mirror ? -70 : 70, y: -70)
-                        Circle().fill(.white.opacity(0.09)).frame(width: 64).offset(x: mirror ? 50 : -50, y: 74)
-                    }
-                    .allowsHitTesting(false)
-                }
-                .clipShape(Theme.shape)
+                // A plain clay slab with one carved line near its edge, the same on both sides.
+                .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).inset(by: 5).strokeBorder(.white.opacity(0.3), lineWidth: 1.5))
         }
-        .buttonStyle(ChoiceButtonStyle(tint: Area.math.color))
+        .buttonStyle(ChoiceButtonStyle(tint: GameInfo.greaterSide.tint))
         .accessibilityIdentifier(id)
     }
 
