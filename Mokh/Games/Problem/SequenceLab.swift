@@ -19,8 +19,175 @@ extension GameInfo {
         ],
         // ~19 puzzles: 9 at ~2.5 s (L1-3) + 6 at ~3 s (L4-5) + 4 at ~4.5 s (L6-7) = 58.5 s; (3 x (1+...+6) + 7) x 30 = 2100
         refScore: 2100,
-        makeView: { AnyView(SequenceLabView(session: $0)) }
+        makeView: { AnyView(SequenceLabView(session: $0)) },
+        art: GameArt(tint: Color(rgb: 0x1B5BEC), ink: .dual(0x163A9F, 0xA9BEFF),
+                     backdrop: { ObservatoryBackdrop() }, icon: { ObservatoryIcon() })
     )
+}
+
+// MARK: - World: an observatory
+
+/// The great dome in local units: radius 1, centred on its base line, y up.
+private enum ObservatoryDome {
+    static let shell: Path = {
+        var p = Path()
+        p.addArc(center: .zero, radius: 1, startAngle: .zero, endAngle: .degrees(180), clockwise: false)
+        p.closeSubpath()
+        return p
+    }()
+
+    /// A point `up` degrees along the shutter track, `side` away from its middle. The track faces front left.
+    private static func track(_ up: Double, _ side: CGFloat) -> CGPoint {
+        let a: Double = up * Double.pi / 180
+        return CGPoint(x: -0.69 * CGFloat(cos(a)) + 0.72 * side, y: 0.98 * CGFloat(sin(a)))
+    }
+
+    /// The open shutter: a band from just above the base to just past the top.
+    static func slit(_ half: CGFloat) -> Path {
+        let steps: [Double] = Array(stride(from: 12.0, through: 92.0, by: 4.0))
+        var p = Path()
+        p.addLines(steps.map { track($0, -half) } + steps.reversed().map { track($0, half) })
+        p.closeSubpath()
+        return p
+    }
+
+    /// Seams between the panels, as meridians seen from the side.
+    static let seams: Path = {
+        var p = Path()
+        for k in [CGFloat(-0.86), 0.12, 0.5, 0.8] {
+            p.addLines((0...12).map { i in
+                let a: Double = Double(i) * Double.pi / 24
+                return CGPoint(x: k * CGFloat(cos(a)), y: CGFloat(sin(a)))
+            })
+        }
+        return p
+    }()
+
+    /// The telescope lies along +x here, from the opening to its wide front end.
+    static let aim = CGAffineTransform(rotationAngle: 2.09)
+    static let tube = Path(roundedRect: CGRect(x: 0.78, y: -0.09, width: 0.4, height: 0.18), cornerRadius: 0.04)
+    static let finder = Path(roundedRect: CGRect(x: 0.86, y: -0.15, width: 0.26, height: 0.07), cornerRadius: 0.03)
+    static let hood = Path(roundedRect: CGRect(x: 1.08, y: -0.125, width: 0.26, height: 0.25), cornerRadius: 0.04)
+}
+
+/// A great dome with its shutter open and a small closed one, joined by an arcade, under faint star chart lines.
+/// The chart is even rings whose centre is off the left edge and a few spokes, and the stars are loose dots: nothing to count or continue.
+/// Everything is sized by the short side and pinned to an edge, so it fits a card header and an iPad alike.
+private struct ObservatoryBackdrop: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        LinearGradient(colors: [tone(0xEDF1FF, 0x0C1238), tone(0xC3D1FF, 0x1C2F84)], startPoint: .top, endPoint: .bottom)
+            .overlay { Canvas { ctx, size in draw(ctx, size) } }
+    }
+
+    private func tone(_ light: UInt32, _ dark: UInt32) -> Color { Color(rgb: scheme == .dark ? dark : light) }
+
+    private func draw(_ ctx: GraphicsContext, _ size: CGSize) {
+        let w = size.width, h = size.height, u = min(w, h)
+        let stone = tone(0xDCE4FF, 0x31479F), trim = tone(0x9DB1EE, 0x4C65C4), hollow = tone(0xAABCF3, 0x182766)
+        let lamp = tone(0xFFE3A6, 0xD9A650), brass = tone(0xB98A3C, 0xF0D7A0), seam = tone(0xB4C4F5, 0x3C55B2)
+
+        // Star chart: even rings and spokes, fading out below the score.
+        let pole = CGPoint(x: -0.08 * u, y: 0.3 * u)
+        var chart = Path()
+        for i in 1...12 {
+            let r: CGFloat = CGFloat(i) * 0.19 * u
+            chart.addEllipse(in: CGRect(x: pole.x - r, y: pole.y - r, width: 2 * r, height: 2 * r))
+        }
+        for i in 0..<3 {
+            let a: Double = (Double(i) * 45 - 12) * Double.pi / 180
+            let dx: CGFloat = CGFloat(cos(a)) * u, dy: CGFloat = CGFloat(sin(a)) * u
+            chart.addLines([CGPoint(x: pole.x + 0.19 * dx, y: pole.y + 0.19 * dy), CGPoint(x: pole.x + 2.28 * dx, y: pole.y + 2.28 * dy)])
+        }
+        let line = tone(0xAFC1FA, 0x2F449C)
+        let ink = GraphicsContext.Shading.linearGradient(Gradient(colors: [line.opacity(0), line.opacity(0.55)]),
+                                                         startPoint: CGPoint(x: 0, y: 0.2 * u), endPoint: CGPoint(x: 0, y: 0.6 * u))
+        ctx.stroke(chart, with: ink, lineWidth: 0.004 * u)
+
+        // Loose stars near the side edges: x across the width, y down the open sky.
+        let stars: [(x: CGFloat, y: CGFloat, r: CGFloat)] = [
+            (0.05, 0.47, 0.006), (0.13, 0.31, 0.004), (0.09, 0.68, 0.004), (0.03, 0.86, 0.005), (0.21, 0.8, 0.006), (0.3, 0.97, 0.004),
+            (0.96, 0.36, 0.005), (0.88, 0.28, 0.004), (0.93, 0.57, 0.006), (0.98, 0.74, 0.004), (0.4, 0.84, 0.004)]
+        for s in stars {
+            let box = CGRect(x: s.x * w - s.r * u, y: s.y * (h - 0.5 * u) - s.r * u, width: 2 * s.r * u, height: 2 * s.r * u)
+            ctx.fill(Path(ellipseIn: box), with: .color(tone(0xFFFFFF, 0xC9D6FF)))
+        }
+
+        // The arcade between the two towers.
+        func block(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat, _ color: Color) {
+            ctx.fill(Path(CGRect(x: x, y: h - (y + height) * u, width: width, height: height * u)), with: .color(color))
+        }
+        func arch(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat, _ color: Color) {
+            var p = Path(CGRect(x: x - width * u / 2, y: h - (y + height - width / 2) * u, width: width * u, height: (height - width / 2) * u))
+            p.addEllipse(in: CGRect(x: x - width * u / 2, y: h - (y + height) * u, width: width * u, height: width * u))
+            ctx.fill(p, with: .color(color))
+        }
+        block(0, 0, w, 0.24, stone)
+        block(0, 0.225, w, 0.025, trim)
+        var x: CGFloat = 0.02 * u
+        while x < w + 0.1 * u {
+            arch(x, 0.05, 0.085, 0.145, hollow)
+            x += 0.12 * u
+        }
+        block(0, 0, w, 0.05, trim)
+
+        // The small tower on the left, shut for the night.
+        let small: CGFloat = 0.13 * u
+        block(small - 0.085 * u, 0.05, 0.17 * u, 0.37, tone(0xE6ECFF, 0x3A52B0))
+        arch(small, 0.28, 0.045, 0.09, lamp)
+        let cap = CGAffineTransform(a: 0.1 * u, b: 0, c: 0, d: -0.1 * u, tx: small, ty: h - 0.43 * u)
+        ctx.fill(ObservatoryDome.shell.applying(cap), with: .color(tone(0xF4F7FF, 0x5F7AD8)))
+        ctx.stroke(ObservatoryDome.seams.applying(cap), with: .color(seam), lineWidth: 0.004 * u)
+        block(small - 0.11 * u, 0.41, 0.22 * u, 0.025, trim)
+
+        // The great dome on the right.
+        let big: CGFloat = w - 0.36 * u, spring: CGFloat = 0.45, radius: CGFloat = 0.27 * u
+        block(big - 0.24 * u, 0.05, 0.48 * u, spring - 0.05, tone(0xE6ECFF, 0x3A52B0))
+        for side in [CGFloat(-0.15), 0, 0.15] { arch(big + side * u, 0.25, 0.06, 0.12, lamp) }
+        arch(big, 0.05, 0.1, 0.14, hollow)
+        let place = CGAffineTransform(a: radius, b: 0, c: 0, d: -radius, tx: big, ty: h - spring * u)
+        ctx.fill(ObservatoryDome.shell.applying(place),
+                 with: .linearGradient(Gradient(colors: [tone(0xFFFFFF, 0x7A93EA), tone(0xB7C6F6, 0x3F58BC)]),
+                                       startPoint: CGPoint(x: big - radius, y: h - spring * u - radius), endPoint: CGPoint(x: big + radius, y: h - spring * u)))
+        ctx.stroke(ObservatoryDome.seams.applying(place), with: .color(seam), lineWidth: 0.005 * u)
+        ctx.fill(ObservatoryDome.slit(0.25).applying(place), with: .color(trim))
+        ctx.fill(ObservatoryDome.slit(0.19).applying(place), with: .color(lamp))
+        let aim = ObservatoryDome.aim.concatenating(place)
+        ctx.fill(ObservatoryDome.finder.applying(aim), with: .color(trim))
+        ctx.fill(ObservatoryDome.tube.applying(aim), with: .color(brass))
+        ctx.fill(ObservatoryDome.hood.applying(aim), with: .color(tone(0x8A9FE4, 0x8CA2F0)))
+        block(big - 0.3 * u, spring - 0.03, 0.6 * u, 0.035, trim)
+    }
+}
+
+/// The open dome with its telescope and one star, on a royal blue tile.
+private struct ObservatoryIcon: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let s: CGFloat = min(size.width, size.height)
+            let tile = Path(roundedRect: CGRect(x: 0, y: 0, width: s, height: s), cornerRadius: 0.24 * s, style: .continuous)
+            ctx.fill(tile, with: .linearGradient(Gradient(colors: [Color(rgb: 0x4F7DFF), Color(rgb: 0x1737A8)]),
+                                                 startPoint: .zero, endPoint: CGPoint(x: s, y: s)))
+            let place = CGAffineTransform(a: 0.33 * s, b: 0, c: 0, d: -0.33 * s, tx: 0.55 * s, ty: 0.68 * s)
+            let aim = CGAffineTransform(scaleX: 1.08, y: 1.5).concatenating(ObservatoryDome.aim).concatenating(place)
+            ctx.fill(ObservatoryDome.shell.applying(place), with: .color(Color(rgb: 0xF3F6FF)))
+            ctx.fill(ObservatoryDome.slit(0.26).applying(place), with: .color(Color(rgb: 0x132C86)))
+            ctx.fill(ObservatoryDome.tube.applying(aim), with: .color(Color(rgb: 0xFFC55C)))
+            ctx.fill(ObservatoryDome.hood.applying(aim), with: .color(Color(rgb: 0xFFDD98)))
+            ctx.fill(Path(CGRect(x: 0.26 * s, y: 0.68 * s, width: 0.58 * s, height: 0.14 * s)), with: .color(Color(rgb: 0xB9C9FF)))
+            ctx.fill(Path(roundedRect: CGRect(x: 0.18 * s, y: 0.66 * s, width: 0.74 * s, height: 0.06 * s), cornerRadius: 0.02 * s),
+                     with: .color(.white))
+            // A four-pointed star, up where the telescope looks.
+            let c = CGPoint(x: 0.19 * s, y: 0.22 * s), r: CGFloat = 0.09 * s
+            var star = Path()
+            star.move(to: CGPoint(x: c.x, y: c.y - r))
+            for tip in [CGPoint(x: c.x + r, y: c.y), CGPoint(x: c.x, y: c.y + r), CGPoint(x: c.x - r, y: c.y), CGPoint(x: c.x, y: c.y - r)] {
+                star.addQuadCurve(to: tip, control: c)
+            }
+            ctx.fill(star, with: .color(.white))
+        }
+    }
 }
 
 struct SequenceLabLogic {
@@ -162,16 +329,17 @@ struct SequenceLabView: View {
     @State private var reveal: Int?
     @State private var puzzleID = 0
 
-    private var accent: Color { GameInfo.sequenceLab.area.color }
+    private var accent: Color { GameInfo.sequenceLab.tint }
 
     var body: some View {
         VStack(spacing: 24) {
             Spacer()
             Text("What comes next?")
                 .font(Theme.body(16).weight(.bold))
-                .foregroundStyle(GameInfo.sequenceLab.area.ink)
+                .foregroundStyle(GameInfo.sequenceLab.ink)
                 .padding(.horizontal, 14).padding(.vertical, 6)
-                .background(accent.opacity(0.14), in: Capsule())
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(accent.opacity(0.4), lineWidth: 1))
             if let puzzle {
                 row(puzzle.terms)
                     .id(puzzleID)
@@ -182,10 +350,12 @@ struct SequenceLabView: View {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
                     ForEach(puzzle.options.indices, id: \.self) { i in
                         Button { answer(i) } label: {
-                            Text("\(puzzle.options[i])").font(Theme.number(30)).minimumScaleFactor(0.6)
+                            Text(verbatim: "\(puzzle.options[i])").font(Theme.number(30)).minimumScaleFactor(0.6)
                         }
                         .buttonStyle(ChoiceButtonStyle(tint: tint(i, puzzle)))
                         .opacity(reveal == nil || reveal == i ? 1 : 0.35)
+                        // Dimmed answers fade against a plain surface, not against the building behind them.
+                        .background { Theme.shape.fill(Theme.card).padding(.bottom, 4).opacity(reveal == nil ? 0 : 1) }
                         .scaleEffect(reveal == i ? 1.04 : 1)
                         .animation(Theme.motion(.snappy(duration: 0.15)), value: reveal)
                         .accessibilityIdentifier("option.\(i)")
@@ -198,16 +368,20 @@ struct SequenceLabView: View {
         .task { if puzzle == nil { deal() } }
     }
 
-    /// The row sits on a raised card: terms in quiet wells, the missing one a glowing tile.
+    /// A dome-topped window: every term sits in one, all the same.
+    private static let window = UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 8,
+                                                       bottomTrailingRadius: 8, topTrailingRadius: 20, style: .continuous)
+
+    /// The row sits on a raised card: terms in quiet windows, the missing one lit in the game's blue.
     private func row(_ terms: [Int]) -> some View {
         HStack(spacing: 6) {
             ForEach(terms.indices, id: \.self) { i in
-                chip(Text("\(terms[i])"))
-                    .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                chip(Text(verbatim: "\(terms[i])"))
+                    .background(accent.opacity(0.08), in: Self.window)
             }
             chip(Text("?").foregroundStyle(.white))
                 .background {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    Self.window
                         .fill(Theme.gradient(accent))
                         .shadow(color: accent.opacity(0.45), radius: 6, y: 3)
                 }
@@ -215,7 +389,7 @@ struct SequenceLabView: View {
         .padding(10)
         .background {
             Theme.shape.fill(Theme.card)
-                .overlay(Theme.shape.strokeBorder(Color.primary.opacity(0.06), lineWidth: 1))
+                .overlay(Theme.shape.strokeBorder(accent.opacity(0.35), lineWidth: 1.5))
                 .shadow(color: .black.opacity(0.07), radius: 10, y: 4)
         }
         .accessibilityElement(children: .combine)
@@ -231,7 +405,7 @@ struct SequenceLabView: View {
     }
 
     private func tint(_ i: Int, _ p: SequenceLabLogic.Puzzle) -> Color {
-        reveal != nil && i == p.answer ? Theme.good : GameInfo.sequenceLab.area.color
+        reveal != nil && i == p.answer ? Theme.good : accent
     }
 
     private func deal() {
