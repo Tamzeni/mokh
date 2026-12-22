@@ -21,7 +21,7 @@ extension GameInfo {
         // ~27 pulses at one per spawn interval (2.4 s, 0.07 s shorter per level): 3 per level L1-L9 = 30 x 45 = 1350 flawless (simulated flawless play averages 1260), less a slip = 1200
         refScore: 1200,
         makeView: { AnyView(CrossroadsView(session: $0)) },
-        art: GameArt(tint: Color(rgb: 0xAC5046), ink: .dual(0x7A2B26, 0xF7AC9C),
+        art: GameArt(tint: Color(rgb: 0x9C4468), ink: .dual(0x6E2645, 0xF4AECB),
                      backdrop: { CrossroadsWorkbench() }, icon: { CrossroadsIcon() })
     )
 }
@@ -29,10 +29,10 @@ extension GameInfo {
 /// The board is dark in light and dark mode, and its copper stays dull, so only the pulses glow.
 private enum Circuit {
     static let mask = Color(rgb: 0x1D141A)
-    static let etched = Color(rgb: 0x34222A)
-    static let feed = Color(rgb: 0x8A4A40)
-    static let drain = Color(rgb: 0x4E2D2D)
-    static let plate = Color(rgb: 0xDDA292)
+    static let etched = Color(rgb: 0x2F2332)
+    static let feed = Color(rgb: 0x87485E)
+    static let drain = Color(rgb: 0x4A2D3C)
+    static let plate = Color(rgb: 0xDC9FAC)
 }
 
 /// The night circuit board: ribbons of copper traces climb both sides from the bottom edge, past a chip, to solder pads.
@@ -47,11 +47,11 @@ private struct CrossroadsWorkbench: View {
             /// A point measured in units of `u` from the bottom left corner, or the bottom right one.
             func at(_ x: CGFloat, _ y: CGFloat, right: Bool) -> CGPoint { CGPoint(x: right ? w - x * u : x * u, y: h - y * u) }
             func disc(_ c: CGPoint, _ r: CGFloat) -> Path { Path(ellipseIn: CGRect(x: c.x - r * u, y: c.y - r * u, width: 2 * r * u, height: 2 * r * u)) }
-            let board: [Color] = dark ? [Color(rgb: 0x161118), Color(rgb: 0x2C1A1F)] : [Color(rgb: 0xFFF4F0), Color(rgb: 0xF5D8CF)]
+            let board: [Color] = dark ? [Color(rgb: 0x161118), Color(rgb: 0x281B27)] : [Color(rgb: 0xFFF3F5), Color(rgb: 0xF5D6DB)]
             ctx.fill(Path(CGRect(origin: .zero, size: size)),
                      with: .linearGradient(Gradient(colors: board), startPoint: .zero, endPoint: CGPoint(x: 0, y: h)))
-            let copper = tone(0xE9BDB1, 0x4A2C2C)
-            let hole = tone(0xFBE9E3, 0x1C1319)
+            let copper = tone(0xE8BBC4, 0x472C39)
+            let hole = tone(0xFBE8EB, 0x1C1319)
             let rows = h / u
 
             // Each ribbon leaves the bottom edge, bends 45 degrees toward the side and climbs to a staggered row of pads.
@@ -95,10 +95,10 @@ private struct CrossroadsWorkbench: View {
                 pins.addRect(CGRect(x: chip.minX + chip.width * f - 0.009 * u, y: chip.minY - 0.028 * u, width: 0.018 * u, height: chip.height + 0.056 * u))
                 pins.addRect(CGRect(x: chip.minX - 0.028 * u, y: chip.minY + chip.height * f - 0.009 * u, width: chip.width + 0.056 * u, height: 0.018 * u))
             }
-            ctx.fill(pins, with: tone(0xE2B1A5, 0x58342F))
-            ctx.fill(Path(roundedRect: chip, cornerRadius: 0.02 * u), with: tone(0xEDC9BF, 0x0F0B11))
+            ctx.fill(pins, with: tone(0xE1AFBB, 0x56333F))
+            ctx.fill(Path(roundedRect: chip, cornerRadius: 0.02 * u), with: tone(0xECC7CE, 0x0F0B11))
             ctx.stroke(Path(roundedRect: chip.insetBy(dx: 0.04 * u, dy: 0.04 * u), cornerRadius: 0.012 * u),
-                       with: tone(0xE2B1A5, 0x2C1C22), lineWidth: max(1, u * 0.008))
+                       with: tone(0xE1AFBB, 0x281D29), lineWidth: max(1, u * 0.008))
         }
         .clipped()
     }
@@ -114,25 +114,25 @@ private struct CrossroadsIcon: View {
                 CGRect(x: x * s, y: y * s, width: w * s, height: h * s)
             }
             let tile = Path(roundedRect: box(0.02, 0.02, 0.96, 0.96), cornerRadius: s * 0.22, style: .continuous)
-            ctx.fill(tile, with: .linearGradient(Gradient(colors: [Color(rgb: 0xC96A5C), Color(rgb: 0x7C2F29)]),
+            ctx.fill(tile, with: .linearGradient(Gradient(colors: [Color(rgb: 0xC46789), Color(rgb: 0x772E4E)]),
                                                  startPoint: .zero, endPoint: pt(1, 1)))
             ctx.stroke(tile, with: .color(.white.opacity(0.45)), lineWidth: s * 0.025)
 
             var traces = Path()
             traces.addLines([pt(0.5, 0.5), pt(0.85, 0.5)])
             traces.addLines([pt(0.76, 0.2), pt(0.5, 0.46), pt(0.5, 0.54), pt(0.27, 0.77), pt(0.27, 0.85)])
-            ctx.stroke(traces, with: .color(Color(rgb: 0xF6C9BC)), style: StrokeStyle(lineWidth: s * 0.06, lineCap: .round, lineJoin: .round))
+            ctx.stroke(traces, with: .color(Color(rgb: 0xF5C7D0)), style: StrokeStyle(lineWidth: s * 0.06, lineCap: .round, lineJoin: .round))
 
             let die = Path(roundedRect: box(0.39, 0.36, 0.28, 0.28), cornerRadius: s * 0.07)
-            ctx.fill(die, with: .color(Color(rgb: 0x24161C)))
-            ctx.stroke(die, with: .color(Color(rgb: 0xF6C9BC)), lineWidth: s * 0.035)
+            ctx.fill(die, with: .color(Color(rgb: 0x201722)))
+            ctx.stroke(die, with: .color(Color(rgb: 0xF5C7D0)), lineWidth: s * 0.035)
             ctx.fill(Path(roundedRect: box(0.275, 0.31, 0.06, 0.38), cornerRadius: s * 0.03), with: .color(.white))
 
             for (c, glow) in [(pt(0.16, 0.5), 0xFFC928), (pt(0.76, 0.2), 0x5CC4FF)] as [(CGPoint, UInt32)] {
                 let r = s * 0.09
                 let orb = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
                 ctx.fill(orb, with: .radialGradient(Gradient(colors: [.white, Color(rgb: glow)]), center: c, startRadius: r * 0.2, endRadius: r))
-                ctx.stroke(orb, with: .color(Color(rgb: 0x24161C)), lineWidth: s * 0.03)
+                ctx.stroke(orb, with: .color(Color(rgb: 0x201722)), lineWidth: s * 0.03)
             }
         }
     }

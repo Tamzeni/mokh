@@ -19,7 +19,7 @@ extension GameInfo {
         ],
         refScore: 3100, // ~48 trials of ~1.25 s, ~44 correct at a mean level of ~7: 44 x 7 x 10
         makeView: { AnyView(OddOneView(session: $0)) },
-        art: GameArt(tint: Color(rgb: 0x2F7D3A), ink: .dual(0x1A5426, 0xA5E3A6),
+        art: GameArt(tint: Color(rgb: 0x567A12), ink: .dual(0x3C5709, 0xC6E58A),
                      backdrop: { HaberdasheryBackdrop() }, icon: { HaberdasheryIcon() })
     )
 }
@@ -33,7 +33,7 @@ private struct HaberdasheryBackdrop: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        LinearGradient(colors: [tone(0xF4F8F1, 0x101711), tone(0xE3EEDF, 0x18231A)], startPoint: .top, endPoint: .bottom)
+        LinearGradient(colors: [tone(0xF6F7F0, 0x12160F), tone(0xE8EDDC, 0x1C2217)], startPoint: .top, endPoint: .bottom)
             .overlay { Canvas { ctx, size in draw(ctx, size) } }
     }
 
@@ -41,9 +41,9 @@ private struct HaberdasheryBackdrop: View {
 
     private func draw(_ ctx: GraphicsContext, _ size: CGSize) {
         let w = size.width, h = size.height, u = min(w, h)
-        let paint = tone(0xCFE0CB, 0x25362A), edge = tone(0xB2CBAF, 0x354B39), hollow = tone(0xBCD2B9, 0x141E17)
+        let paint = tone(0xD6DEC6, 0x2A3525), edge = tone(0xBCC8A7, 0x3D4932), hollow = tone(0xC5D0B2, 0x171D14)
         let wood = tone(0xEBDFC3, 0x5C5138), brass = tone(0xDCC58F, 0x7A6737)
-        let leaf = tone(0x93BF97, 0x3C6B45), moss = tone(0xA9CBA6, 0x2F5437), cream = tone(0xF3EDDC, 0x4B5A49)
+        let leaf = tone(0xA3BB8A, 0x4F6836), moss = tone(0xB7C89B, 0x3D512B), cream = tone(0xF3EDDC, 0x515844)
         func box(_ x: CGFloat, _ y: CGFloat, _ bw: CGFloat, _ bh: CGFloat, _ r: CGFloat, _ color: Color) {
             ctx.fill(Path(roundedRect: CGRect(x: x, y: y, width: bw, height: bh), cornerRadius: r), with: .color(color))
         }
@@ -131,12 +131,12 @@ private struct HaberdasheryIcon: View {
         Canvas { ctx, size in
             let s: CGFloat = min(size.width, size.height)
             let tile = Path(roundedRect: CGRect(x: 0, y: 0, width: s, height: s), cornerRadius: 0.24 * s, style: .continuous)
-            ctx.fill(tile, with: .linearGradient(Gradient(colors: [Color(rgb: 0x459A50), Color(rgb: 0x1D5A2A)]),
+            ctx.fill(tile, with: .linearGradient(Gradient(colors: [Color(rgb: 0x6C942E), Color(rgb: 0x3A5611)]),
                                                  startPoint: .zero, endPoint: CGPoint(x: s, y: s)))
             func disc(_ c: CGPoint, _ r: CGFloat) -> Path {
                 Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
             }
-            let dark = Color(rgb: 0x1F5A2C)
+            let dark = Color(rgb: 0x3A5615)
             let big = CGPoint(x: 0.42 * s, y: 0.42 * s)
             ctx.fill(disc(CGPoint(x: big.x, y: big.y + 0.025 * s), 0.3 * s), with: .color(.black.opacity(0.22)))
             ctx.fill(disc(big, 0.3 * s), with: .color(Color(rgb: 0xFBF5E4)))
@@ -146,7 +146,7 @@ private struct HaberdasheryIcon: View {
                 var stitch = Path()
                 stitch.move(to: CGPoint(x: big.x - 0.08 * s, y: big.y + dy))
                 stitch.addLine(to: CGPoint(x: big.x + 0.08 * s, y: big.y + dy))
-                ctx.stroke(stitch, with: .color(Color(rgb: 0x5FAE69)), lineWidth: 0.035 * s)
+                ctx.stroke(stitch, with: .color(Color(rgb: 0x81A84E)), lineWidth: 0.035 * s)
                 for dx in [-0.08 * s, 0.08 * s] {
                     ctx.fill(disc(CGPoint(x: big.x + dx, y: big.y + dy), 0.038 * s), with: .color(dark))
                 }

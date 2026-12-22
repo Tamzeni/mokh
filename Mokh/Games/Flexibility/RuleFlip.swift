@@ -20,7 +20,7 @@ extension GameInfo {
         // ~44 correct at ~1.3 s each with ~4 slips or timeouts, level peaks near 10: average level ~6 -> 44 x 10 x 6 = 2640
         refScore: 2600,
         makeView: { AnyView(RuleFlipView(session: $0)) },
-        art: GameArt(tint: Color(rgb: 0xA23BB4), ink: .dual(0x742184, 0xEDB4F7),
+        art: GameArt(tint: Color(rgb: 0x8F42C4), ink: .dual(0x5F2489, 0xDDBBFF),
                      backdrop: { SwitchYardBackdrop() }, icon: { SwitchYardIcon() })
     )
 }
@@ -33,7 +33,7 @@ private struct SwitchYardBackdrop: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        LinearGradient(colors: [tone(0xF6EFF9, 0x17111B), tone(0xF0E0F4, 0x291B30)], startPoint: .top, endPoint: .bottom)
+        LinearGradient(colors: [tone(0xF4F0FB, 0x15121C), tone(0xECE1F8, 0x251C33)], startPoint: .top, endPoint: .bottom)
             .overlay { Canvas { ctx, size in draw(ctx, size) } }
     }
 
@@ -42,8 +42,8 @@ private struct SwitchYardBackdrop: View {
     private func draw(_ ctx: GraphicsContext, _ size: CGSize) {
         let w = size.width, h = size.height, u = min(w, h)
         let horizon: CGFloat = h - 0.3 * u
-        let far = tone(0xE3CDEA, 0x33233B), ground = tone(0xDCC5E3, 0x30213A)
-        let wood = tone(0xC6A6D0, 0x48324F), steel = tone(0xA583B1, 0x765A82), lamp = tone(0xD5C6DA, 0x584A5E)
+        let far = tone(0xDDCFEF, 0x2E253E), ground = tone(0xD6C7E8, 0x2B233D)
+        let wood = tone(0xBDA9D7, 0x423454), steel = tone(0x9C86B8, 0x6E5D88), lamp = tone(0xD1C7DD, 0x544B61)
         func box(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat, _ r: CGFloat, _ color: Color) {
             let rect = CGRect(x: x, y: y, width: width * u, height: height * u)
             ctx.fill(Path(roundedRect: rect, cornerRadius: r * u), with: .color(color))
@@ -109,7 +109,7 @@ private struct SwitchYardIcon: View {
         Canvas { ctx, size in
             let s: CGFloat = min(size.width, size.height)
             let tile = Path(roundedRect: CGRect(x: 0, y: 0, width: s, height: s), cornerRadius: 0.24 * s, style: .continuous)
-            ctx.fill(tile, with: .linearGradient(Gradient(colors: [Color(rgb: 0xB950CB), Color(rgb: 0x762487)]),
+            ctx.fill(tile, with: .linearGradient(Gradient(colors: [Color(rgb: 0xA758DE), Color(rgb: 0x692B95)]),
                                                  startPoint: .zero, endPoint: CGPoint(x: s, y: s)))
             func fill(_ points: [(CGFloat, CGFloat)], _ color: UInt32) {
                 var p = Path()
@@ -118,9 +118,9 @@ private struct SwitchYardIcon: View {
                 ctx.fill(p, with: .color(Color(rgb: color)))
             }
             // Track running across the foot of the tile: three sleepers under one rail.
-            for x in [CGFloat(0.2), 0.44, 0.68] { fill([(x, 0.8), (x + 0.12, 0.8), (x + 0.12, 0.89), (x, 0.89)], 0x4E145B) }
-            fill([(0.13, 0.74), (0.87, 0.74), (0.87, 0.81), (0.13, 0.81)], 0xE9C3F0)
-            fill([(0.46, 0.6), (0.54, 0.6), (0.54, 0.74), (0.46, 0.74)], 0xE9C3F0)
+            for x in [CGFloat(0.2), 0.44, 0.68] { fill([(x, 0.8), (x + 0.12, 0.8), (x + 0.12, 0.89), (x, 0.89)], 0x451965) }
+            fill([(0.13, 0.74), (0.87, 0.74), (0.87, 0.81), (0.13, 0.81)], 0xE0C6F8)
+            fill([(0.46, 0.6), (0.54, 0.6), (0.54, 0.74), (0.46, 0.74)], 0xE0C6F8)
             let face = CGRect(x: 0.24 * s, y: 0.12 * s, width: 0.52 * s, height: 0.52 * s)
             let sign = Path(roundedRect: face, cornerRadius: 0.09 * s, style: .continuous)
             ctx.fill(sign, with: .color(.white))
@@ -128,10 +128,10 @@ private struct SwitchYardIcon: View {
             dark.addLines([CGPoint(x: face.maxX, y: face.minY), CGPoint(x: face.maxX, y: face.maxY), CGPoint(x: face.minX, y: face.maxY)])
             var half = ctx
             half.clip(to: sign)
-            half.fill(dark, with: .color(Color(rgb: 0x4E145B)))
+            half.fill(dark, with: .color(Color(rgb: 0x451965)))
             ctx.stroke(sign, with: .color(.white), lineWidth: 0.035 * s)
-            ctx.fill(Path(ellipseIn: CGRect(x: 0.29 * s, y: 0.17 * s, width: 0.19 * s, height: 0.19 * s)), with: .color(Color(rgb: 0x8E2FA0)))
-            ctx.fill(Path(CGRect(x: 0.53 * s, y: 0.41 * s, width: 0.165 * s, height: 0.165 * s)), with: .color(Color(rgb: 0xF0CDF6)))
+            ctx.fill(Path(ellipseIn: CGRect(x: 0.29 * s, y: 0.17 * s, width: 0.19 * s, height: 0.19 * s)), with: .color(Color(rgb: 0x7F37B1)))
+            ctx.fill(Path(CGRect(x: 0.53 * s, y: 0.41 * s, width: 0.165 * s, height: 0.165 * s)), with: .color(Color(rgb: 0xE7D0FD)))
         }
     }
 }

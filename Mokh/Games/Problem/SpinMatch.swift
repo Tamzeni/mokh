@@ -20,7 +20,7 @@ extension GameInfo {
         // ~24 answers at ~2.5 s, 3 per level from 1 to 8: (1+...+8) x 3 = 108 level-points x 15 = 1620
         refScore: 1600,
         makeView: { AnyView(SpinMatchView(session: $0)) },
-        art: GameArt(tint: Color(rgb: 0x1A72D9), ink: .dual(0x0B4687, 0x9CCBFF),
+        art: GameArt(tint: Color(rgb: 0x1675D0), ink: .dual(0x0B4687, 0x9CCBFF),
                      backdrop: { PaperTableBackdrop() }, icon: { PaperTableIcon() })
     )
 }
