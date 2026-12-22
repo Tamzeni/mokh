@@ -235,6 +235,8 @@ struct StatsView: View {
     @State private var scrubbed: Date?
     /// The activity day whose rounds are open, as a place in `snap.activity`.
     @State private var openDay: Int?
+    /// Ties a game tile to its detail screen, which grows out of it.
+    @Namespace private var zoom
 
     /// iPad-sized window: centred content, a games grid instead of the carousel.
     private var regular: Bool { sizeClass == .regular }
@@ -253,13 +255,13 @@ struct StatsView: View {
                     } else if wide {
                         dashboard
                     } else {
-                        hero
-                        if !snap.insights.isEmpty { insights }
-                        trend
-                        areas
-                        activity
-                        badges
-                        games
+                        hero.entrance(0)
+                        if !snap.insights.isEmpty { insights.entrance(1) }
+                        trend.entrance(2)
+                        areas.entrance(3)
+                        activity.entrance(4)
+                        badges.entrance(5)
+                        games.entrance(6)
                     }
                 }
                 .padding(.horizontal, regular ? 32 : 16)
@@ -303,19 +305,19 @@ struct StatsView: View {
         VStack(spacing: 16) {
             HStack(alignment: .top, spacing: 16) {
                 VStack(spacing: 16) {
-                    hero
-                    if !snap.insights.isEmpty { insights }
+                    hero.entrance(0)
+                    if !snap.insights.isEmpty { insights.entrance(1) }
                 }
                 .frame(maxWidth: .infinity)
                 VStack(spacing: 16) {
-                    trend
-                    areas
-                    activity
+                    trend.entrance(1)
+                    areas.entrance(2)
+                    activity.entrance(3)
                 }
                 .frame(maxWidth: .infinity)
             }
-            badges
-            games
+            badges.entrance(4)
+            games.entrance(5)
         }
     }
 
@@ -755,9 +757,11 @@ struct StatsView: View {
 
     private func gameLink(_ row: StatsSnapshot.GameRow) -> some View {
         NavigationLink {
+            // The system turns the zoom into a plain fade under Reduce Motion.
             GameStatsView(game: row.game, plays: row.plays)
+                .navigationTransition(.zoom(sourceID: row.game.id, in: zoom))
         } label: {
-            gameTile(row)
+            gameTile(row).matchedTransitionSource(id: row.game.id, in: zoom)
         }
         .buttonStyle(.plain)
     }
@@ -894,4 +898,25 @@ extension View {
             self
         }
     }
+}
+
+/// A card's first appearance: it rises a little and fades in, each one just after the card before it. It plays once per
+/// visit to the app, and not at all under Reduce Motion or in Low Power Mode. The content is there from the start for VoiceOver.
+private struct Entrance: ViewModifier {
+    let order: Int
+    @State private var shown = Theme.reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0.001)
+            .offset(y: shown ? 0 : 18)
+            .onAppear {
+                guard !shown else { return }
+                withAnimation(.smooth(duration: 0.4).delay(0.05 * Double(order))) { shown = true }
+            }
+    }
+}
+
+private extension View {
+    func entrance(_ order: Int) -> some View { modifier(Entrance(order: order)) }
 }
