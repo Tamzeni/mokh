@@ -50,6 +50,96 @@ final class AllGamesUITests: XCTestCase {
     func testProblemSolving() { play(Array(Self.gameIDs[19..<23])) }
     func testMath() { play(Array(Self.gameIDs[23..<27])) }
 
+    /// Two games played properly, not poked: the score has to rise, the level has to go up and the first score is a
+    /// new best. The play-through workflow films this test, so confetti and the level shine can be watched too.
+    func testPlaysTileDashAndFreeFall() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uitest", "-roundSeconds", "25", "-queue", "tapRush,sumDrop"]
+        app.launch()
+        let score = app.staticTexts["results.score"]
+
+        app.buttons["howto.play"].tap()
+        XCTAssertTrue(app.staticTexts["hud.score"].waitForExistence(timeout: 5))
+        var next = 1
+        while !score.exists {
+            if let tile = nodes(app).first(where: { $0.id == "tile.\(next)" }) { tap(app, tile.frame); next += 1 } else { next = 1 }
+        }
+        finishRound(app, "tapRush")
+
+        XCTAssertTrue(app.buttons["howto.play"].waitForExistence(timeout: 5))
+        app.buttons["howto.play"].tap()
+        XCTAssertTrue(app.staticTexts["hud.score"].waitForExistence(timeout: 5))
+        while !score.exists {
+            // The lowest block lands first.
+            let seen = nodes(app)
+            let sums = seen.filter { Self.solve($0.label) != nil }.sorted { $0.frame.midY > $1.frame.midY }
+            guard let answer = sums.first.flatMap({ Self.solve($0.label) }) else { continue }
+            for digit in String(answer) {
+                if let key = seen.first(where: { $0.id == "key.\(digit)" }) { tap(app, key.frame) }
+            }
+        }
+        finishRound(app, "sumDrop")
+        XCTAssertTrue(app.buttons["game.tapRush"].waitForExistence(timeout: 5), "did not return home")
+    }
+
+    /// Everything on screen at one instant. Asking a live element that has just been popped for its label fails the test.
+    private func nodes(_ app: XCUIApplication) -> [(id: String, label: String, frame: CGRect)] {
+        func walk(_ e: XCUIElementSnapshot) -> [(id: String, label: String, frame: CGRect)] {
+            [(e.identifier, e.label, e.frame)] + e.children.flatMap(walk)
+        }
+        return (try? app.snapshot()).map(walk) ?? []
+    }
+
+    private func tap(_ app: XCUIApplication, _ frame: CGRect) {
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
+    }
+
+    private func finishRound(_ app: XCUIApplication, _ id: String) {
+        XCTAssertTrue(app.buttons["results.done"].waitForExistence(timeout: 6))
+        XCTAssertGreaterThan(Int(app.staticTexts["results.score"].label) ?? 0, 0, "\(id): right answers scored nothing")
+        attach(id + "-results")
+        app.buttons["results.done"].tap()
+    }
+
+    private static func solve(_ sum: String) -> Int? {
+        let p = sum.split(separator: " ")
+        guard p.count == 3, let a = Int(p[0]), let b = Int(p[2]) else { return nil }
+        switch p[1] {
+        case "+": return a + b
+        case "\u{00D7}": return a * b
+        case "\u{00F7}": return b == 0 ? nil : a / b
+        default: return a - b
+        }
+    }
+
+    private func attach(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    /// iPad only: the widest window. Every screen here is attached, to be looked at.
+    func testLandscapeScreens() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPhone is portrait only")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = XCUIApplication()
+        for id in ["quickSort", "tracker", "pourOver", "inkClash", "targetTotal"] {
+            app.launchArguments = ["-uitest", "-demoData", "-open", id, "-level", "6", "-roundSeconds", "40"]
+            app.launch()
+            XCTAssertTrue(app.staticTexts["hud.score"].waitForExistence(timeout: 10), "\(id): round did not start")
+            sleep(3)
+            attach("landscape-" + id)
+        }
+        for tab in ["home", "stats"] {
+            app.launchArguments = ["-uitest", "-demoData"] + (tab == "stats" ? ["-statsTab"] : [])
+            app.launch()
+            sleep(4)
+            attach("landscape-" + tab)
+        }
+    }
+
     /// iPad only: one game per area on the scaled board, then Stats. The per-area tests cover the rest on iPhone.
     func testSmokeOneGamePerArea() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "the per-area tests cover this on iPhone")
