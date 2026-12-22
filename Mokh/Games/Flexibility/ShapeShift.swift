@@ -21,7 +21,7 @@ extension GameInfo {
         // average level ~4 -> 31 x 10 x 4 = 1240
         refScore: 1300,
         makeView: { AnyView(ShapeShiftView(session: $0)) },
-        art: GameArt(tint: Color(rgb: 0xB0508F), ink: .dual(0x7D2A62, 0xF6B3DC),
+        art: GameArt(tint: Color(rgb: 0xC2476B), ink: .dual(0x86243F, 0xFFB0C2),
                      backdrop: { KiteFestivalBackdrop() }, icon: { KiteFestivalIcon() })
     )
 }
@@ -89,7 +89,7 @@ private struct KiteFestivalBackdrop: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        LinearGradient(colors: [tone(0xFBF1F6, 0x1A1017), tone(0xF5DFEB, 0x2D1A27)], startPoint: .top, endPoint: .bottom)
+        LinearGradient(colors: [tone(0xFCF1F2, 0x1C1013), tone(0xF8DFE3, 0x301920)], startPoint: .top, endPoint: .bottom)
             .overlay { Canvas { ctx, size in draw(ctx, size) } }
     }
 
@@ -97,8 +97,8 @@ private struct KiteFestivalBackdrop: View {
 
     private func draw(_ ctx: GraphicsContext, _ size: CGSize) {
         let w = size.width, h = size.height, u = min(w, h)
-        let cloth = tone(0xD79ABF, 0x7F4A6B), panel = tone(0xEBC6DB, 0x553147), line = tone(0xB98AA6, 0x76566A)
-        let hills = [tone(0xEFD0E0, 0x3A2433), tone(0xE5BFD3, 0x472C3E), tone(0xDCB1C8, 0x54354A)]
+        let cloth = tone(0xE099A8, 0x864957), panel = tone(0xF1C5CD, 0x5A3039), line = tone(0xC08994, 0x7B555E)
+        let hills = [tone(0xF3D0D5, 0x3D232A), tone(0xEABFC5, 0x4B2B34), tone(0xE2B1B8, 0x59343E)]
 
         /// A hill from edge to edge: heights above the bottom at the left, in the middle and at the right.
         func hill(_ left: CGFloat, _ middle: CGFloat, _ right: CGFloat, _ color: Color) {
@@ -151,17 +151,17 @@ private struct KiteFestivalIcon: View {
         Canvas { ctx, size in
             let s: CGFloat = min(size.width, size.height)
             let tile = Path(roundedRect: CGRect(x: 0, y: 0, width: s, height: s), cornerRadius: 0.24 * s, style: .continuous)
-            ctx.fill(tile, with: .linearGradient(Gradient(colors: [Color(rgb: 0xCB6BAA), Color(rgb: 0x8A3570)]),
+            ctx.fill(tile, with: .linearGradient(Gradient(colors: [Color(rgb: 0xD86886), Color(rgb: 0x943151)]),
                                                  startPoint: .zero, endPoint: CGPoint(x: s, y: s)))
             var string = Path()
             string.move(to: CGPoint(x: 0.56 * s, y: 0.4 * s))
             string.addQuadCurve(to: CGPoint(x: 0.84 * s, y: 0.9 * s), control: CGPoint(x: 0.78 * s, y: 0.62 * s))
-            ctx.stroke(string, with: .color(Color(rgb: 0xF6D3E6)), lineWidth: 0.022 * s)
+            ctx.stroke(string, with: .color(Color(rgb: 0xFBD3D9)), lineWidth: 0.022 * s)
             var ground = ctx
             ground.clip(to: tile)
-            ground.fill(Path(ellipseIn: CGRect(x: 0.2 * s, y: 0.78 * s, width: 1.2 * s, height: 0.6 * s)), with: .color(Color(rgb: 0x5E1F4A)))
+            ground.fill(Path(ellipseIn: CGRect(x: 0.2 * s, y: 0.78 * s, width: 1.2 * s, height: 0.6 * s)), with: .color(Color(rgb: 0x651C33)))
             let place = CGAffineTransform(translationX: 0.54 * s, y: 0.4 * s).rotated(by: 0.42).scaledBy(x: 0.36 * s, y: 0.36 * s)
-            FestivalKite.swept(ctx, place, cloth: .white, panel: Color(rgb: 0xF3B9D9), line: Color(rgb: 0x5E1F4A), width: 0.022 * s)
+            FestivalKite.swept(ctx, place, cloth: .white, panel: Color(rgb: 0xFBB8C3), line: Color(rgb: 0x651C33), width: 0.022 * s)
         }
     }
 }

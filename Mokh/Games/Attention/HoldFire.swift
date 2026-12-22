@@ -19,7 +19,7 @@ extension GameInfo {
         ],
         refScore: 7600, // ~83 trials of ~0.72 s, ~76 correct at a mean level of ~10: 76 x 10 x 10
         makeView: { AnyView(HoldFireView(session: $0)) },
-        art: GameArt(tint: Color(rgb: 0x54786A), ink: .dual(0x223F35, 0xC8E6D8),
+        art: GameArt(tint: Color(rgb: 0x5F7468), ink: .dual(0x2A3D34, 0xCFDFD6),
                      backdrop: { LighthouseBackdrop() }, icon: { LighthouseIcon() })
     )
 }

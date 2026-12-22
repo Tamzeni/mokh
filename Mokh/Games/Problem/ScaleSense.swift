@@ -20,7 +20,7 @@ extension GameInfo {
         // ~20 puzzles: 6 at ~1.5 s (L1-2) + 6 at ~2.5 s (L3-4) + 3 at ~3 s (L5) + 5 at ~4.5 s (L6-7) = 55.5 s; (3 x (1+...+6) + 2 x 7) x 25 = 1925
         refScore: 1900,
         makeView: { AnyView(ScaleSenseView(session: $0)) },
-        art: GameArt(tint: Color(rgb: 0x0678BF), ink: .dual(0x0A4F82, 0x9BD6FF),
+        art: GameArt(tint: Color(rgb: 0x007F8F), ink: .dual(0x07525D, 0x8CE3EE),
                      backdrop: { MarketStallBackdrop() }, icon: { MarketStallIcon() })
     )
 }
@@ -53,7 +53,7 @@ private struct MarketStallBackdrop: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        LinearGradient(colors: [tone(0xE3F3FF, 0x0A1B2A), tone(0xC4E5FC, 0x17415F)], startPoint: .top, endPoint: .bottom)
+        LinearGradient(colors: [tone(0xDFF5F8, 0x001E24), tone(0xBCEAED, 0x004750)], startPoint: .top, endPoint: .bottom)
             .overlay { Canvas { ctx, size in draw(ctx, size) } }
     }
 
@@ -61,7 +61,7 @@ private struct MarketStallBackdrop: View {
 
     private func draw(_ ctx: GraphicsContext, _ size: CGSize) {
         let w = size.width, h = size.height, u = min(w, h)
-        let cloud = tone(0xF1F9FF, 0x1D4A69), paint = tone(0xA9D5F3, 0x1F5478), seam = tone(0x93C6E9, 0x245C82)
+        let cloud = tone(0xEFFAFB, 0x005059), paint = tone(0x9EDBE0, 0x005B65), seam = tone(0x85CDD4, 0x00646E)
         let wood = tone(0xE2C59B, 0x685138), grain = tone(0xC7A472, 0x584431), leaf = tone(0x8FC3A4, 0x3F7A62), leafDeep = tone(0x74AF90, 0x2F6350)
         let crust = tone(0xE9BE85, 0xA57B4C)
         func box(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat, _ color: Color, _ corner: CGFloat = 0) {
@@ -128,8 +128,8 @@ private struct MarketStallBackdrop: View {
 
         // The awning: low contrast, because the score sits over it.
         let cloth = CGRect(x: 0, y: 0, width: w, height: 0.16 * u)
-        ctx.fill(AwningStripes(stripe: 0.1 * u, odd: false).path(in: cloth), with: .color(tone(0xB9DFF8, 0x1C4E70)))
-        ctx.fill(AwningStripes(stripe: 0.1 * u, odd: true).path(in: cloth), with: .color(tone(0xF6FBFF, 0x12334B)))
+        ctx.fill(AwningStripes(stripe: 0.1 * u, odd: false).path(in: cloth), with: .color(tone(0xB1E4E7, 0x00555E)))
+        ctx.fill(AwningStripes(stripe: 0.1 * u, odd: true).path(in: cloth), with: .color(tone(0xF6FBFF, 0x00383F)))
         box(0, 0.05 * u, w, 0.004 * u, seam)
     }
 }
@@ -140,7 +140,7 @@ private struct MarketStallIcon: View {
         Canvas { ctx, size in
             let s: CGFloat = min(size.width, size.height)
             let tile = Path(roundedRect: CGRect(x: 0, y: 0, width: s, height: s), cornerRadius: 0.24 * s, style: .continuous)
-            ctx.fill(tile, with: .linearGradient(Gradient(colors: [Color(rgb: 0x2E9BE3), Color(rgb: 0x07568F)]),
+            ctx.fill(tile, with: .linearGradient(Gradient(colors: [Color(rgb: 0x00AAC0), Color(rgb: 0x006278)]),
                                                  startPoint: .zero, endPoint: CGPoint(x: s, y: s)))
             var balance = Path(roundedRect: CGRect(x: 0.47 * s, y: 0.46 * s, width: 0.06 * s, height: 0.4 * s), cornerRadius: 0.02 * s)
             balance.addRoundedRect(in: CGRect(x: 0.35 * s, y: 0.82 * s, width: 0.3 * s, height: 0.06 * s), cornerSize: CGSize(width: 0.03 * s, height: 0.03 * s))
@@ -156,7 +156,7 @@ private struct MarketStallIcon: View {
             roof.clip(to: tile)
             let cloth = CGRect(x: 0, y: 0, width: s, height: 0.36 * s)
             roof.fill(AwningStripes(stripe: 0.19 * s, odd: true).path(in: cloth), with: .color(.white))
-            roof.fill(AwningStripes(stripe: 0.19 * s, odd: false).path(in: cloth), with: .color(Color(rgb: 0x7CC4F2)))
+            roof.fill(AwningStripes(stripe: 0.19 * s, odd: false).path(in: cloth), with: .color(Color(rgb: 0x64CDD5)))
         }
     }
 }

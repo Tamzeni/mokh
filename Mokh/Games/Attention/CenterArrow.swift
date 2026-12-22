@@ -19,7 +19,7 @@ extension GameInfo {
         ],
         refScore: 7000, // ~75 trials of ~0.8 s, ~70 correct at a mean level of ~10: 70 x 10 x 10
         makeView: { AnyView(CenterArrowView(session: $0)) },
-        art: GameArt(tint: Color(rgb: 0x0C7C6C), ink: .dual(0x00564A, 0x86E5D0),
+        art: GameArt(tint: Color(rgb: 0x007791), ink: .dual(0x05505F, 0x9FD9FF),
                      backdrop: { CoastBackdrop() }, icon: { CoastIcon() })
     )
 }
@@ -32,7 +32,7 @@ private struct CoastBackdrop: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        LinearGradient(colors: [tone(0xEFF8F4, 0x0A1A19), tone(0xD5EDE5, 0x14322E)], startPoint: .top, endPoint: .bottom)
+        LinearGradient(colors: [tone(0xEEF8F9, 0x0C191F), tone(0xD3ECF2, 0x16303A)], startPoint: .top, endPoint: .bottom)
             .overlay { Canvas { ctx, size in draw(ctx, size) } }
     }
 
@@ -41,7 +41,7 @@ private struct CoastBackdrop: View {
     private func draw(_ ctx: GraphicsContext, _ size: CGSize) {
         let w = size.width, h = size.height, u = min(w, h)
         let horizon: CGFloat = h - 0.5 * u
-        let mist = tone(0xE6F4EE, 0x1A3B36), foam = tone(0xF3FBF8, 0x3A6E65)
+        let mist = tone(0xE4F4F6, 0x1B3943), foam = tone(0xF2FBFD, 0x3B6B7B)
 
         // Low banks of haze, then the sun half under the horizon.
         for (x, y, len) in [(0.02 * w, 0.17, 0.4), (0.98 * w, 0.21, 0.44), (0.1 * w, 0.1, 0.34), (0.9 * w, 0.12, 0.3)] as [(CGFloat, CGFloat, CGFloat)] {
@@ -49,16 +49,16 @@ private struct CoastBackdrop: View {
             ctx.fill(Path(roundedRect: bank, cornerRadius: 0.0175 * u), with: .color(mist))
         }
         let sun = CGRect(x: w / 2 - 0.13 * u, y: horizon - 0.13 * u, width: 0.26 * u, height: 0.26 * u)
-        ctx.fill(Path(ellipseIn: sun), with: .color(tone(0xFBF0D2, 0x3B5648)))
+        ctx.fill(Path(ellipseIn: sun), with: .color(tone(0xFBF0D2, 0x335658)))
 
         // Sea, with the sun's glitter in uneven bars (no taper, so it never reads as an arrowhead).
         ctx.fill(Path(CGRect(x: 0, y: horizon, width: w, height: h - horizon)),
-                 with: .linearGradient(Gradient(colors: [tone(0xA5D5C9, 0x1B4A43), tone(0xC3E5DB, 0x235A51)]),
+                 with: .linearGradient(Gradient(colors: [tone(0xA3D2E1, 0x1D4755), tone(0xC1E3ED, 0x245767)]),
                                        startPoint: CGPoint(x: 0, y: horizon), endPoint: CGPoint(x: 0, y: h - 0.16 * u)))
         for (row, width) in [CGFloat(0.2), 0.12, 0.23, 0.14, 0.2].enumerated() {
             let y: CGFloat = horizon + (0.03 + 0.034 * CGFloat(row)) * u
             let glint = CGRect(x: w / 2 - width * u / 2, y: y, width: width * u, height: 0.009 * u)
-            ctx.fill(Path(roundedRect: glint, cornerRadius: 0.0045 * u), with: .color(tone(0xDDF0E4, 0x3A6A5D)))
+            ctx.fill(Path(roundedRect: glint, cornerRadius: 0.0045 * u), with: .color(tone(0xD8F0F1, 0x366874)))
         }
 
         // Two lines of surf and the wet beach.
@@ -74,7 +74,7 @@ private struct CoastBackdrop: View {
         var beach = surf
         beach.addLine(to: CGPoint(x: w + 4, y: h))
         beach.addLine(to: CGPoint(x: 0, y: h))
-        ctx.fill(beach, with: .color(tone(0xEFE6CF, 0x2F3A31)))
+        ctx.fill(beach, with: .color(tone(0xEFE6CF, 0x2A3A39)))
         ctx.stroke(surf, with: .color(foam), lineWidth: 0.016 * u)
 
         // A dune in each corner: `side` is 1 on the left and -1 on the right.
@@ -99,7 +99,7 @@ private struct CoastBackdrop: View {
             ctx.stroke(blades, with: .color(color), style: StrokeStyle(lineWidth: 0.045 * tall * u, lineCap: .round))
         }
         let far = tone(0xE3D3AE, 0x3A4436), near = tone(0xD6C295, 0x465040)
-        let pale = tone(0x9DBC9D, 0x4A7362), grass = tone(0x6E9F84, 0x5C8A75)
+        let pale = tone(0x8ABEB7, 0x417279), grass = tone(0x5E9FA2, 0x51898F)
         tuft(0.2 * u, 0.235, 0.13, pale)
         dune(1, 0.25, 0.46, far)
         dune(-1, 0.27, 0.5, far)
@@ -126,11 +126,11 @@ private struct CoastIcon: View {
         Canvas { ctx, size in
             let s: CGFloat = min(size.width, size.height)
             let tile = Path(roundedRect: CGRect(x: 0, y: 0, width: s, height: s), cornerRadius: 0.24 * s, style: .continuous)
-            ctx.fill(tile, with: .linearGradient(Gradient(colors: [Color(rgb: 0x1FA58F), Color(rgb: 0x07594D)]),
+            ctx.fill(tile, with: .linearGradient(Gradient(colors: [Color(rgb: 0x189FBD), Color(rgb: 0x065568)]),
                                                  startPoint: .zero, endPoint: CGPoint(x: 0, y: s)))
             var scene = ctx
             scene.clip(to: tile)
-            for (y, color) in [(0.74, 0xD9F3EA), (0.79, 0xE9D3A0)] as [(CGFloat, UInt32)] {
+            for (y, color) in [(0.74, 0xD7F2F8), (0.79, 0xE9D3A0)] as [(CGFloat, UInt32)] {
                 var band = Path()
                 band.move(to: CGPoint(x: 0, y: (y + 0.05) * s))
                 band.addQuadCurve(to: CGPoint(x: s, y: (y + 0.05) * s), control: CGPoint(x: 0.5 * s, y: (y - 0.05) * s))
@@ -148,7 +148,7 @@ private struct CoastIcon: View {
                 return p
             }
             let round = StrokeStyle(lineWidth: 0.04 * s, lineJoin: .round)
-            for (x, y, tall, up, color) in [(0.18, 0.42, 0.32, -1, 0x7FD0BE), (0.82, 0.42, 0.32, -1, 0x7FD0BE), (0.5, 0.41, 0.54, 1, 0xFFF6DF)] as [(CGFloat, CGFloat, CGFloat, CGFloat, UInt32)] {
+            for (x, y, tall, up, color) in [(0.18, 0.42, 0.32, -1, 0x7DCBE3), (0.82, 0.42, 0.32, -1, 0x7DCBE3), (0.5, 0.41, 0.54, 1, 0xFFF6DF)] as [(CGFloat, CGFloat, CGFloat, CGFloat, UInt32)] {
                 let shape = arrow(x, y, tall, up: up)
                 ctx.fill(shape, with: .color(Color(rgb: color)))
                 ctx.stroke(shape, with: .color(Color(rgb: color)), style: round)

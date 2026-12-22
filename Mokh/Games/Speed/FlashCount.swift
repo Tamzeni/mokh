@@ -20,7 +20,7 @@ extension GameInfo {
         // ~30 trials in 60 s (about 2 s each), ~25 correct at a mean level near 6: 25 x 10 x 6 = 1500
         refScore: 1500,
         makeView: { AnyView(FlashCountView(session: $0)) },
-        art: GameArt(tint: Color(rgb: 0x857010), ink: .dual(0x584700, 0xF0CB55),
+        art: GameArt(tint: Color(rgb: 0x6F7418), ink: .dual(0x474B08, 0xDDE27A),
                      backdrop: { FlashCountBackdrop() }, icon: { FlashCountIcon() })
     )
 }
@@ -32,9 +32,9 @@ private struct FlashCountBackdrop: View {
     var body: some View {
         let dark = scheme == .dark
         let sky: [Gradient.Stop] = [
-            .init(color: Color(rgb: dark ? 0x0D1A18 : 0xF8E0B4), location: 0),
-            .init(color: Color(rgb: dark ? 0x13211A : 0xFFF5E0), location: 0.42),
-            .init(color: Color(rgb: dark ? 0x3B321C : 0xFBDDA8), location: 0.8),
+            .init(color: Color(rgb: dark ? 0x0D1A18 : 0xECE5B5), location: 0),
+            .init(color: Color(rgb: dark ? 0x13211A : 0xF9F7E1), location: 0.42),
+            .init(color: Color(rgb: dark ? 0x36341D : 0xEDE3A9), location: 0.8),
         ]
         Canvas { ctx, size in
             let w = size.width, h = size.height
@@ -46,7 +46,7 @@ private struct FlashCountBackdrop: View {
             for c in streaks {
                 clouds.addEllipse(in: CGRect(x: c.x * w, y: c.y * h, width: c.len * w, height: 0.022 * h))
             }
-            ctx.fill(clouds, with: .color(Color(rgb: dark ? 0x6B5A2C : 0xF3BE78).opacity(dark ? 0.22 : 0.32)))
+            ctx.fill(clouds, with: .color(Color(rgb: dark ? 0x605F2F : 0xE3C674).opacity(dark ? 0.22 : 0.32)))
 
             // Two rolling hills, low in the middle.
             var far = Path()
@@ -55,14 +55,14 @@ private struct FlashCountBackdrop: View {
                          control2: CGPoint(x: 0.6 * w, y: 0.84 * h))
             far.addLine(to: CGPoint(x: w, y: h))
             far.addLine(to: CGPoint(x: 0, y: h))
-            ctx.fill(far, with: .color(Color(rgb: dark ? 0x1C2E1E : 0xF0EAC4)))
+            ctx.fill(far, with: .color(Color(rgb: dark ? 0x1C2E1E : 0xE5EEC8)))
             var near = Path()
             near.move(to: CGPoint(x: 0, y: 0.86 * h))
             near.addCurve(to: CGPoint(x: w, y: 0.84 * h), control1: CGPoint(x: 0.4 * w, y: 0.88 * h),
                           control2: CGPoint(x: 0.7 * w, y: 0.93 * h))
             near.addLine(to: CGPoint(x: w, y: h))
             near.addLine(to: CGPoint(x: 0, y: h))
-            ctx.fill(near, with: .color(Color(rgb: dark ? 0x14241A : 0xE6E8BC)))
+            ctx.fill(near, with: .color(Color(rgb: dark ? 0x14241A : 0xDAECC3)))
 
             // Grass: tall at the sides, short in the middle. The sines only vary the blades, always the same way.
             var back = Path()
@@ -87,10 +87,10 @@ private struct FlashCountBackdrop: View {
                 let turn = CGAffineTransform(translationX: tip.x, y: tip.y).rotated(by: s.lean * 4)
                 heads.addPath(head, transform: turn)
             }
-            let pale = GraphicsContext.Shading.color(Color(rgb: dark ? 0x0D1A11 : 0xA3B274))
+            let pale = GraphicsContext.Shading.color(Color(rgb: dark ? 0x0D1A11 : 0x90B781))
             ctx.fill(back, with: pale)
             ctx.fill(heads, with: pale)
-            ctx.fill(front, with: .color(Color(rgb: dark ? 0x07100A : 0x5F7D49)))
+            ctx.fill(front, with: .color(Color(rgb: dark ? 0x07100A : 0x4C8058)))
         }
         .background(LinearGradient(stops: sky, startPoint: .top, endPoint: .bottom))
     }
@@ -116,7 +116,7 @@ private struct FlashCountIcon: View {
             ctx.clip(to: tile)
             ctx.fill(tile, with: .linearGradient(Gradient(colors: [Color(rgb: 0x2F6243), Color(rgb: 0x0F271A)]),
                                                  startPoint: .zero, endPoint: CGPoint(x: 0, y: s)))
-            let glow = Gradient(colors: [Color(rgb: 0xFFD84F).opacity(0.75), Color(rgb: 0xFFD84F).opacity(0)])
+            let glow = Gradient(colors: [Color(rgb: 0xE1E45D).opacity(0.75), Color(rgb: 0xE1E45D).opacity(0)])
             ctx.fill(tile, with: .radialGradient(glow, center: CGPoint(x: 0.5 * s, y: 0.7 * s), startRadius: 0.08 * s, endRadius: 0.42 * s))
 
             var grass = Path()
@@ -134,19 +134,19 @@ private struct FlashCountIcon: View {
                 let turn = CGAffineTransform(translationX: (0.5 + side * 0.07) * s, y: 0.42 * s).rotated(by: side * 1.05)
                 wings.addPath(wing, transform: turn)
             }
-            ctx.fill(wings, with: .color(Color(rgb: 0xE6F2D2).opacity(0.9)))
+            ctx.fill(wings, with: .color(Color(rgb: 0xDDF4D9).opacity(0.9)))
 
             // Dark abdomen with a lit tip, then the feelers and the head shield.
             let tail = Path(ellipseIn: box(0.36, 0.36, 0.28, 0.5))
-            let lamp = Gradient(stops: [.init(color: Color(rgb: 0x54301B), location: 0.38), .init(color: Color(rgb: 0xFFC933), location: 0.42),
-                                        .init(color: Color(rgb: 0xFFF6B8), location: 1)])
+            let lamp = Gradient(stops: [.init(color: Color(rgb: 0x54301B), location: 0.38), .init(color: Color(rgb: 0xE2D63F), location: 0.42),
+                                        .init(color: Color(rgb: 0xEEFCBF), location: 1)])
             ctx.fill(tail, with: .linearGradient(lamp, startPoint: CGPoint(x: 0, y: 0.36 * s), endPoint: CGPoint(x: 0, y: 0.86 * s)))
             var feelers = Path()
             for side in [CGFloat(-1), 1] {
                 feelers.move(to: CGPoint(x: (0.5 + side * 0.03) * s, y: 0.26 * s))
                 feelers.addQuadCurve(to: CGPoint(x: (0.5 + side * 0.15) * s, y: 0.1 * s), control: CGPoint(x: (0.5 + side * 0.04) * s, y: 0.13 * s))
             }
-            ctx.stroke(feelers, with: .color(Color(rgb: 0xE6F2D2)), style: StrokeStyle(lineWidth: 0.03 * s, lineCap: .round))
+            ctx.stroke(feelers, with: .color(Color(rgb: 0xDDF4D9)), style: StrokeStyle(lineWidth: 0.03 * s, lineCap: .round))
             ctx.fill(Path(roundedRect: box(0.385, 0.23, 0.23, 0.24), cornerRadius: 0.1 * s), with: .color(Color(rgb: 0xC4552F)))
         }
     }
