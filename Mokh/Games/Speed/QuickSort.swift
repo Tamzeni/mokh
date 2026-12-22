@@ -371,7 +371,8 @@ private struct QuickSortBelt: View {
             }
         }
         .frame(height: 164)
-        .padding(.horizontal, -16)
+        // The iPad board is at most 560 points wide in a window that can be about 1100 board points wide.
+        .padding(.horizontal, stageIsPad ? -500 : -16)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
