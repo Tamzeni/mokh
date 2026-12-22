@@ -6,7 +6,7 @@ Rules were checked against developer.apple.com on 2026-12-21; the URL is beside 
 Re-check anything marked "not confirmed" in App Store Connect itself.
 
 Fixed values (owner decisions): seller and copyright holder Revaluar Technology LTD, bundle ID
-`com.tamzeni.mokh`, iPhone and iPad, iOS 18+, English only, Free, MIT licence.
+`com.tamzeni.mokh`, iPhone and iPad, iOS 18+, app in 47 languages with an English listing, Free, MIT licence.
 
 ## 0. Account level (before the app record)
 
