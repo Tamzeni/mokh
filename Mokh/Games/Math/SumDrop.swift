@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Sum Drop - math. Equation blocks slide down a shaft; type an answer to pop its block before it lands.
+// Sum Drop - math. Blocks of ice carrying sums fall down a cave shaft; type an answer to pop its block before it lands.
 
 extension GameInfo {
     static let sumDrop = GameInfo(
@@ -21,8 +21,157 @@ extension GameInfo {
         ],
         // ponytail: estimate, ~22 blocks a round now that sums are multi-digit; retune from real play data.
         refScore: 1300,
-        makeView: { AnyView(SumDropView(session: $0)) }
+        makeView: { AnyView(SumDropView(session: $0)) },
+        art: GameArt(tint: Color(rgb: 0xB5123E), ink: .dual(0x8A0F31, 0xFFADBB),
+                     backdrop: { IceCaveBackdrop() }, icon: { IceCaveIcon() })
     )
+}
+
+// MARK: - World: an ice cave
+
+/// Angular ice, shared by the falling pieces and the icon: a slab with cut corners and one bevelled facet per edge.
+private enum CutIce {
+    /// Clockwise from the top edge. `a` cuts the top left and bottom right corners, `b` the other two.
+    static func outline(_ r: CGRect, _ a: CGFloat, _ b: CGFloat) -> [CGPoint] {
+        [CGPoint(x: r.minX + 1.5 * a, y: r.minY), CGPoint(x: r.maxX - 1.5 * b, y: r.minY),
+         CGPoint(x: r.maxX, y: r.minY + b), CGPoint(x: r.maxX, y: r.maxY - a),
+         CGPoint(x: r.maxX - 1.5 * a, y: r.maxY), CGPoint(x: r.minX + 1.5 * b, y: r.maxY),
+         CGPoint(x: r.minX, y: r.maxY - b), CGPoint(x: r.minX, y: r.minY + a)]
+    }
+
+    static func polygon(_ points: [CGPoint]) -> Path {
+        var p = Path()
+        p.addLines(points)
+        p.closeSubpath()
+        return p
+    }
+
+    /// White (above 0) or `dark` (below 0) laid over each facet, in the order of `outline`. Light comes from the top left.
+    private static let light: [Double] = [0.42, 0.18, -0.14, -0.3, -0.36, -0.22, 0.12, 0.6]
+
+    static func draw(_ ctx: GraphicsContext, _ rect: CGRect, a: CGFloat, b: CGFloat, bevel: CGFloat,
+                     top: Color, bottom: Color, dark: Color = .black) {
+        let outer = outline(rect, a, b), inner = outline(rect.insetBy(dx: bevel, dy: bevel), a * 0.8, b * 0.8)
+        ctx.fill(polygon(outer), with: .linearGradient(Gradient(colors: [top, bottom]), startPoint: CGPoint(x: rect.minX, y: rect.minY),
+                                                       endPoint: CGPoint(x: rect.maxX, y: rect.maxY)))
+        for i in 0..<8 {
+            let j: Int = (i + 1) % 8
+            let shade: Color = light[i] > 0 ? Color.white.opacity(light[i]) : dark.opacity(-light[i])
+            ctx.fill(polygon([outer[i], outer[j], inner[j], inner[i]]), with: .color(shade))
+        }
+    }
+}
+
+/// Faceted rock walls at both sides, icicles hanging from the ceiling in the top corners only,
+/// and a broken rock floor with upright crystals in the bottom corners. Frost and slate, with a little garnet.
+/// Icicles grow out of the ceiling slab and stay paler than any falling piece. Sized by the short side, pinned to the edges.
+private struct IceCaveBackdrop: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        LinearGradient(colors: [tone(0xF4F8FA, 0x0D141A), tone(0xD9E5EC, 0x1A2831)], startPoint: .top, endPoint: .bottom)
+            .overlay { Canvas { ctx, size in draw(ctx, size) } }
+    }
+
+    private func tone(_ light: UInt32, _ dark: UInt32) -> Color { Color(rgb: scheme == .dark ? dark : light) }
+
+    private func draw(_ ctx: GraphicsContext, _ size: CGSize) {
+        let w = size.width, h = size.height, u = min(w, h)
+        /// `x` counts from the left edge, or from the right one when `flip` is on; `y` is in points.
+        func shape(_ points: [(x: CGFloat, y: CGFloat)], _ flip: Bool, _ color: Color) {
+            ctx.fill(CutIce.polygon(points.map { CGPoint(x: flip ? w - $0.x * u : $0.x * u, y: $0.y) }), with: .color(color))
+        }
+        let pale = tone(0xE9F1F5, 0x1C2A34), mid = tone(0xD3E0E8, 0x23343F), shade = tone(0xC2D2DC, 0x2B3F4C)
+
+        // Side walls: two facets per step, so the rock looks chipped.
+        let steps: [[CGFloat]] = [[0.07, 0.12, 0.05, 0.13, 0.08, 0.17], [0.11, 0.05, 0.13, 0.07, 0.14, 0.1]]
+        for (side, wall) in steps.enumerated() {
+            for i in 0..<5 {
+                let y0: CGFloat = h * CGFloat(i) / 5, y1: CGFloat = h * CGFloat(i + 1) / 5
+                shape([(0, y0), (wall[i], y0), (wall[i + 1], y1)], side == 1, i % 2 == 0 ? mid : pale)
+                shape([(0, y0), (wall[i + 1], y1), (0, y1)], side == 1, i % 2 == 0 ? pale : shade)
+            }
+        }
+
+        // Icicles, lit on one half. The slab they hang from is thickest in the corners and gone before the middle.
+        let ice = tone(0xE4F0F6, 0x33505F), iceShade = tone(0xBFD3DF, 0x243A47)
+        let icicles: [[(x: CGFloat, half: CGFloat, drop: CGFloat)]] = [
+            [(0.035, 0.03, 0.2), (0.095, 0.024, 0.13), (0.145, 0.02, 0.16), (0.19, 0.017, 0.09), (0.23, 0.014, 0.065)],
+            [(0.03, 0.026, 0.15), (0.085, 0.027, 0.21), (0.14, 0.02, 0.11), (0.185, 0.018, 0.13), (0.225, 0.014, 0.07)]]
+        for (side, row) in icicles.enumerated() {
+            for i in row {
+                shape([(i.x - i.half, 0), (i.x + i.half, 0), (i.x + 0.004, i.drop * u)], side == 1, iceShade)
+                shape([(i.x - i.half, 0), (i.x + 0.2 * i.half, 0), (i.x + 0.004, i.drop * u)], side == 1, ice)
+            }
+            shape([(0, 0), (0.4, 0), (0.27, 0.025 * u), (0.13, 0.04 * u), (0, 0.075 * u)], side == 1, shade)
+        }
+
+        /// An upright crystal in four flat faces; `place` maps its unit box (foot at 0, tip at -1) to the screen.
+        func crystal(_ x: CGFloat, _ width: CGFloat, _ height: CGFloat, _ tilt: CGFloat, _ colors: [Color]) {
+            let place = CGAffineTransform(translationX: x, y: h - 0.03 * u).rotated(by: tilt).scaledBy(x: width * u, y: height * u)
+            let ridge = CGPoint(x: 0.1, y: -0.7), tip = CGPoint(x: -0.1, y: -1), left = CGPoint(x: -0.5, y: -0.8), right = CGPoint(x: 0.5, y: -0.78)
+            let faces: [[CGPoint]] = [[CGPoint(x: -0.5, y: 0), left, ridge, CGPoint(x: 0.1, y: 0)], [CGPoint(x: 0.1, y: 0), ridge, right, CGPoint(x: 0.5, y: 0)],
+                                      [left, tip, ridge], [tip, right, ridge]]
+            for (i, face) in faces.enumerated() {
+                ctx.fill(CutIce.polygon(face).applying(place), with: .color(colors[i]))
+            }
+        }
+        let frost: [Color] = [tone(0xDCEAF1, 0x3D5B6B), tone(0xAFC7D5, 0x2A4351), tone(0xF7FBFD, 0x5C7E90), tone(0xC7DAE4, 0x36525F)]
+        let garnet: [Color] = [tone(0xD9909F, 0x7A2A40), tone(0xBC6C80, 0x561B2D), tone(0xECBAC4, 0x9C4259), tone(0xCB8092, 0x692337)]
+
+        // Floor: a far ridge, crystals standing behind the near rocks, then the near rocks themselves.
+        let far = tone(0xC3D3DD, 0x263945), near = tone(0xA5BAC7, 0x31485A), nearLit = tone(0xB7C9D4, 0x365061)
+        ctx.fill(CutIce.polygon([CGPoint(x: 0, y: h), CGPoint(x: 0, y: h - 0.27 * u), CGPoint(x: 0.16 * w, y: h - 0.2 * u), CGPoint(x: 0.3 * w, y: h - 0.11 * u),
+                                 CGPoint(x: 0.52 * w, y: h - 0.08 * u), CGPoint(x: 0.7 * w, y: h - 0.13 * u), CGPoint(x: 0.86 * w, y: h - 0.17 * u),
+                                 CGPoint(x: w, y: h - 0.29 * u), CGPoint(x: w, y: h)]), with: .color(far))
+        crystal(0.06 * u, 0.09, 0.4, -0.12, frost)
+        crystal(0.23 * u, 0.06, 0.24, 0.24, frost)
+        crystal(0.15 * u, 0.075, 0.32, 0.08, garnet)
+        crystal(w - 0.05 * u, 0.08, 0.31, 0.1, garnet)
+        crystal(w - 0.25 * u, 0.055, 0.19, -0.26, garnet)
+        crystal(w - 0.15 * u, 0.09, 0.37, -0.07, frost)
+        for flip in [false, true] {
+            shape([(0, h), (0, h - 0.12 * u), (0.12, h - 0.09 * u), (0.2, h)], flip, nearLit)
+            shape([(0.12, h - 0.09 * u), (0.26, h - 0.075 * u), (0.42, h), (0.2, h)], flip, near)
+        }
+        ctx.fill(Path(CGRect(x: 0, y: h - 0.025 * u, width: w, height: 0.025 * u)), with: .color(near))
+    }
+}
+
+/// A block of pale ice tumbling towards a jagged floor, on a crimson tile.
+private struct IceCaveIcon: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let s: CGFloat = min(size.width, size.height)
+            let tile = Path(roundedRect: CGRect(x: 0, y: 0, width: s, height: s), cornerRadius: 0.24 * s, style: .continuous)
+            ctx.fill(tile, with: .linearGradient(Gradient(colors: [Color(rgb: 0xCF2650), Color(rgb: 0x850A2B)]),
+                                                 startPoint: .zero, endPoint: CGPoint(x: s, y: s)))
+            var inside = ctx
+            inside.clip(to: tile)
+            func fill(_ points: [(x: CGFloat, y: CGFloat)], _ color: UInt32) {
+                inside.fill(CutIce.polygon(points.map { CGPoint(x: $0.x * s, y: $0.y * s) }), with: .color(Color(rgb: color)))
+            }
+            // The floor: broken shards, each with a lit and a shaded side.
+            fill([(0, 1), (0, 0.72), (0.15, 0.86), (0.34, 0.78), (0.5, 0.89), (0.68, 0.8), (0.84, 0.87), (1, 0.7), (1, 1)], 0x9DB9C9)
+            fill([(0, 1), (0, 0.72), (0.15, 0.86), (0.12, 1)], 0xD5E5EE)
+            fill([(0.15, 0.86), (0.34, 0.78), (0.4, 1), (0.12, 1)], 0xC2D7E3)
+            fill([(0.5, 0.89), (0.68, 0.8), (0.72, 1), (0.4, 1)], 0xD5E5EE)
+            // The block and the streaks of its fall, all tilted the same way.
+            inside.translateBy(x: 0.51 * s, y: 0.47 * s)
+            inside.rotate(by: .degrees(-14))
+            let streaks: [(x: CGFloat, top: CGFloat)] = [(-0.17, -0.4), (0, -0.5), (0.17, -0.42)]
+            for streak in streaks {
+                let points: [CGPoint] = [CGPoint(x: (streak.x - 0.03) * s, y: -0.2 * s), CGPoint(x: streak.x * s, y: streak.top * s),
+                                         CGPoint(x: (streak.x + 0.03) * s, y: -0.2 * s)]
+                inside.fill(CutIce.polygon(points), with: .color(Color(rgb: 0xEE8FA5)))
+            }
+            let block = CGRect(x: -0.29 * s, y: -0.21 * s, width: 0.58 * s, height: 0.42 * s)
+            CutIce.draw(inside, block, a: 0.13 * s, b: 0.07 * s, bevel: 0.07 * s,
+                        top: Color(rgb: 0xF4FAFD), bottom: Color(rgb: 0xA9CADB), dark: Color(rgb: 0x17405A))
+            // A split running in from the edge.
+            fill([(0.03, -0.21), (-0.03, -0.08), (0.05, -0.02), (0, 0.1), (0.075, -0.035), (0.005, -0.085), (0.075, -0.21)], 0x6F9DB5)
+        }
+    }
 }
 
 struct SumDropLogic {
@@ -93,6 +242,8 @@ struct SumDropView: View {
 
     private static let lanes = 3
     private static let blockHeight: CGFloat = 52
+    /// Cold slate for the frames and the two keys that are not digits.
+    private static let rock = Color(rgb: 0x587080)
     private static let keys = [["1", "2", "3"], ["4", "5", "6"], ["7", "8", "9"], ["-", "0", "del"]]
 
     private var showMinus: Bool {
@@ -107,7 +258,7 @@ struct SumDropView: View {
                 .frame(maxWidth: .infinity, minHeight: 50)
                 .background {
                     Theme.shape.fill(Theme.card)
-                        .overlay(Theme.shape.strokeBorder(entry.isEmpty ? Color.primary.opacity(0.06) : Area.math.color.opacity(0.6),
+                        .overlay(Theme.shape.strokeBorder(entry.isEmpty ? Self.rock.opacity(0.35) : GameInfo.sumDrop.ink.opacity(0.7),
                                                           lineWidth: entry.isEmpty ? 1 : 2))
                         .shadow(color: .black.opacity(0.07), radius: 10, y: 4)
                 }
@@ -132,21 +283,8 @@ struct SumDropView: View {
             ZStack {
                 ForEach(blocks) { b in
                     let p = min(max((t - b.spawn) / b.fall, 0), 1)
-                    let face = RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    Text(b.problem.text)
-                        .font(Theme.number(24))
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                        .padding(.horizontal, 6)
+                    IceBlock(text: b.problem.text, flipped: b.id % 2 == 0)
                         .frame(width: laneWidth - 10, height: Self.blockHeight)
-                        // Gradient face on a darker lip, one soft shadow: at most five blocks move at once.
-                        .background {
-                            face.fill(Theme.gradient(Area.math.color))
-                                .overlay(face.strokeBorder(.white.opacity(0.22), lineWidth: 1))
-                                .background(Area.math.color.deep.mix(with: .black, by: 0.2), in: face.offset(y: 3))
-                                .shadow(color: Area.math.color.deep.opacity(0.35), radius: 4, y: 3)
-                        }
                         .position(x: laneWidth * (CGFloat(b.lane) + 0.5),
                                   y: Self.blockHeight / 2 + CGFloat(p) * travel)
                         .transition(.asymmetric(insertion: .scale(scale: 0.9).combined(with: .opacity),
@@ -159,23 +297,69 @@ struct SumDropView: View {
             // Lane guides: static hairlines that show the three drop columns.
             HStack(spacing: 0) {
                 ForEach(0..<Self.lanes, id: \.self) { i in
-                    if i > 0 { Rectangle().fill(Color.primary.opacity(0.05)).frame(width: 1) }
+                    if i > 0 { Rectangle().fill(Self.rock.opacity(0.16)).frame(width: 1) }
                     Color.clear
                 }
             }
         }
-        .overlay(alignment: .bottom) {
-            // The landing line: a glowing strip (static, so its glow costs nothing per frame).
-            Capsule()
-                .fill(LinearGradient(colors: [Theme.bad.lit, Theme.bad, Theme.bad.lit], startPoint: .leading, endPoint: .trailing))
-                .frame(height: 4)
-                .shadow(color: Theme.bad.opacity(0.8), radius: 5)
-                .padding(.horizontal, 6)
-                .padding(.bottom, 1)
-        }
+        .background { ShaftWall() }
         .clipShape(Theme.shape)
-        .overlay(Theme.shape.strokeBorder(Color.primary.opacity(0.06), lineWidth: 1))
+        .overlay(Theme.shape.strokeBorder(Self.rock.opacity(0.35), lineWidth: 1))
         .background { Theme.shape.fill(Theme.card).shadow(color: .black.opacity(0.07), radius: 10, y: 4) }
+    }
+
+    /// One falling piece: crimson ice with its sum upright on the front. Its inputs never change while it falls,
+    /// so SwiftUI draws it once and only moves it.
+    private struct IceBlock: View {
+        let text: String
+        let flipped: Bool
+
+        var body: some View {
+            Text(verbatim: text)
+                .font(Theme.number(24))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .padding(.horizontal, 6)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background {
+                    Canvas { ctx, size in
+                        let face = CGRect(x: 4, y: 4, width: size.width - 8, height: size.height - 12)
+                        let a: CGFloat = flipped ? 5 : 11, b: CGFloat = flipped ? 11 : 5
+                        let tint = GameInfo.sumDrop.tint
+                        // A flat soft shadow and a dark underside: no blur, at most five pieces at once.
+                        ctx.fill(CutIce.polygon(CutIce.outline(face.offsetBy(dx: 0, dy: 6), a, b)), with: .color(.black.opacity(0.13)))
+                        ctx.fill(CutIce.polygon(CutIce.outline(face.offsetBy(dx: 0, dy: 3), a, b)), with: .color(tint.mix(with: .black, by: 0.45)))
+                        CutIce.draw(ctx, face, a: a, b: b, bevel: 4, top: tint.mix(with: .white, by: 0.08), bottom: tint.deep)
+                    }
+                    .padding(EdgeInsets(top: -4, leading: -4, bottom: -8, trailing: -4))
+                }
+        }
+    }
+
+    /// The still part of the shaft: a pale ice wall, chipped rock at its sides and the floor the pieces land on.
+    /// It has no inputs, so it is not drawn again while pieces fall.
+    private struct ShaftWall: View {
+        @Environment(\.colorScheme) private var scheme
+
+        var body: some View {
+            Canvas { ctx, size in
+                let w = size.width, h = size.height, floor = size.height - 6
+                func tone(_ light: UInt32, _ dark: UInt32) -> Color { Color(rgb: scheme == .dark ? dark : light) }
+                func fill(_ points: [CGPoint], _ color: Color) { ctx.fill(CutIce.polygon(points), with: .color(color)) }
+                ctx.fill(Path(CGRect(origin: .zero, size: size)),
+                         with: .linearGradient(Gradient(colors: [tone(0xFBFDFE, 0x121A21), tone(0xE6EFF4, 0x1D2B35)]),
+                                               startPoint: .zero, endPoint: CGPoint(x: 0, y: h)))
+                // Low rocks behind the pieces, highest at the sides.
+                fill([CGPoint(x: 0, y: h), CGPoint(x: 0, y: h - 58), CGPoint(x: 26, y: h - 40), CGPoint(x: 0.2 * w, y: h - 22), CGPoint(x: 0.4 * w, y: h)], tone(0xD3E0E8, 0x263843))
+                fill([CGPoint(x: 0, y: h), CGPoint(x: 0, y: h - 58), CGPoint(x: 26, y: h - 40), CGPoint(x: 40, y: h)], tone(0xDEE9EF, 0x2C404D))
+                fill([CGPoint(x: w, y: h), CGPoint(x: w, y: h - 46), CGPoint(x: w - 34, y: h - 34), CGPoint(x: 0.78 * w, y: h - 16), CGPoint(x: 0.6 * w, y: h)], tone(0xD3E0E8, 0x263843))
+                fill([CGPoint(x: w, y: h), CGPoint(x: w, y: h - 46), CGPoint(x: w - 34, y: h - 34), CGPoint(x: w - 22, y: h)], tone(0xC8D8E1, 0x20303A))
+                // The landing line: dark frozen floor under a red edge.
+                ctx.fill(Path(CGRect(x: 0, y: floor, width: w, height: 6)), with: .color(tone(0x587080, 0x8FA8B7)))
+                ctx.fill(Path(CGRect(x: 0, y: floor, width: w, height: 3)), with: .color(Theme.bad))
+            }
+        }
     }
 
     @ViewBuilder
@@ -184,7 +368,7 @@ struct SumDropView: View {
         case "-":
             if showMinus {
                 Button { press(k) } label: { Text("−") }
-                    .buttonStyle(ChoiceButtonStyle(tint: .gray))
+                    .buttonStyle(ChoiceButtonStyle(tint: Self.rock))
                     .accessibilityIdentifier("key.minus")
                     .accessibilityLabel("Minus")
             } else {
@@ -192,12 +376,12 @@ struct SumDropView: View {
             }
         case "del":
             Button { press(k) } label: { Image(systemName: "delete.left.fill") }
-                .buttonStyle(ChoiceButtonStyle(tint: .gray))
+                .buttonStyle(ChoiceButtonStyle(tint: Self.rock))
                 .accessibilityIdentifier("key.delete")
                 .accessibilityLabel("Delete")
         default:
             Button { press(k) } label: { Text(k) }
-                .buttonStyle(ChoiceButtonStyle(tint: Area.math.color))
+                .buttonStyle(ChoiceButtonStyle(tint: GameInfo.sumDrop.tint))
                 .accessibilityIdentifier("key.\(k)")
         }
     }
