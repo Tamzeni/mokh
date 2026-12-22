@@ -31,6 +31,8 @@ extension GameInfo {
 private enum Studio {
     static let wood = Color.dual(0xC9BFC4, 0x574D53)
     static let frame = Color.dual(0xDDD5D9, 0x423A3F)
+    /// The sheet under the word, dark in both modes: yellow and orange cannot be read on white.
+    static let sheet = Color(rgb: 0x2B2230)
     static let paint = Color.dual(0xAD7A9F, 0x8C5F80)
     /// Answer buttons and the INK cue: white text and any paint dab stand out on it.
     static let slate = Color.dual(0x645B61, 0x625960)
@@ -223,7 +225,7 @@ struct InkClashView: View {
                     .padding(.horizontal, 14)
                     .frame(maxWidth: .infinity, minHeight: 176)
                     .overlay(alignment: .bottom) { ColorMark(color: trial.ink, size: 34).padding(.bottom, 10) }
-                    .background(Theme.card)
+                    .background(Studio.sheet)
                     .id(trialID)
                     .transition(.scale(scale: 0.9).combined(with: .opacity))
                     .accessibilityIdentifier("inkClash.word")
