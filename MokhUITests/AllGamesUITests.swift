@@ -118,6 +118,7 @@ final class AllGamesUITests: XCTestCase {
                 i += 1
             }
             XCTAssertTrue(score.waitForExistence(timeout: 10), "\(id): no results screen")
+            XCTAssertTrue(app.buttons["results.done"].waitForExistence(timeout: 6))
             app.buttons["results.done"].tap()
         }
 
