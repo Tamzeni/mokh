@@ -19,8 +19,182 @@ extension GameInfo {
         ],
         // ~28 correct at ~2 s each: levels 1-9 three each + 1 at 10 = 10 x (3 x 45 + 10) = 1450
         refScore: 1450,
-        makeView: { AnyView(MissingSignView(session: $0)) }
+        makeView: { AnyView(MissingSignView(session: $0)) },
+        art: GameArt(tint: Color(rgb: 0xD43572), ink: .dual(0x8E1A47, 0xFFA9C4),
+                     backdrop: { NeonShopBackdrop() }, icon: { NeonShopIcon() })
     )
+}
+
+// MARK: - World: a neon sign workshop
+
+/// A lit glass tube: a few wide faint strokes for the glow, the coloured gas, then a pale core. `width` is the glass itself.
+private func neonTube(_ ctx: GraphicsContext, _ path: Path, _ color: Color, width: CGFloat) {
+    let layers: [(scale: CGFloat, opacity: Double)] = [(6, 0.05), (5, 0.06), (4, 0.08), (3, 0.12), (2, 0.2), (1, 1)]
+    for layer in layers {
+        ctx.stroke(path, with: .color(color.opacity(layer.opacity)),
+                   style: StrokeStyle(lineWidth: layer.scale * width, lineCap: .round, lineJoin: .round))
+    }
+    ctx.stroke(path, with: .color(.white.opacity(0.75)), style: StrokeStyle(lineWidth: 0.32 * width, lineCap: .round, lineJoin: .round))
+}
+
+/// Bare brick showing through the plaster at both sides, a lit moon and a lit balloon on the wall, and a workbench below
+/// with a crate of glass tubes, a burner and the transformer that feeds the balloon. The middle stays plain plaster.
+/// Every tube is a closed picture or a loose rod in the crate, so none of them can be read as a sign, a digit or a letter.
+private struct NeonShopBackdrop: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        LinearGradient(colors: [tone(0xFBF4F3, 0x17111C), tone(0xF1E2E2, 0x241A2A)], startPoint: .top, endPoint: .bottom)
+            .overlay { Canvas { ctx, size in draw(ctx, size) } }
+    }
+
+    private func tone(_ light: UInt32, _ dark: UInt32) -> Color { Color(rgb: scheme == .dark ? dark : light) }
+
+    private func draw(_ ctx: GraphicsContext, _ size: CGSize) {
+        let w = size.width, h = size.height, u = min(w, h)
+        // Bench height: higher on tall phones, whose answer keys sit above the home indicator.
+        let bench: CGFloat = h > 1.9 * u ? 0.32 : 0.22
+        // Height of the two lit pieces on the wall: up out of the way of the crate in a card header.
+        let lit: CGFloat = min(0.36 * u, h - 0.78 * u)
+        /// A box in units of `u`: `x` from the left edge (from the right one if negative), `y` up from the floor.
+        func box(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat, _ color: Color, round: CGFloat = 0) {
+            let rect = CGRect(x: x < 0 ? w + x * u : x * u, y: h - (y + height) * u, width: width * u, height: height * u)
+            ctx.fill(Path(roundedRect: rect, cornerRadius: round * u), with: .color(color))
+        }
+
+        // Brick patches: each course sticks out of the plaster by a different amount.
+        let brick = tone(0xEFDAD7, 0x2B1D29), brickDark = tone(0xE9D0CC, 0x33222E)
+        let courses: [CGFloat] = [0.1, 0.17, 0.12, 0.2, 0.24, 0.16, 0.21, 0.11, 0.07, 0.13, 0.05, 0.09]
+        let step: CGFloat = 0.058 * u, long: CGFloat = 0.125 * u, gap: CGFloat = 0.008 * u
+        for row in 0..<Int(h / step + 1) {
+            for side in 0...1 {
+                let reach: CGFloat = courses[(row + 5 * side) % courses.count] * u
+                var x: CGFloat = row % 2 == 0 ? 0 : -0.5 * long
+                var col = 0
+                while x < reach {
+                    let end: CGFloat = min(x + long - gap, reach)
+                    let rect = CGRect(x: side == 0 ? x : w - end, y: CGFloat(row) * step, width: end - x, height: step - gap)
+                    // No thin slivers: they would look like loose strokes.
+                    if end - x > 0.03 * u {
+                        ctx.fill(Path(roundedRect: rect, cornerRadius: 0.006 * u), with: .color((row + 2 * col) % 5 == 0 ? brickDark : brick))
+                    }
+                    x += long
+                    col += 1
+                }
+            }
+        }
+
+        let coral = tone(0xEE6C97, 0xF0568A), amber = tone(0xEDB04C, 0xF2B24E), aqua = tone(0x63BFC2, 0x4FC3C7)
+        let metal = tone(0xC9B3B6, 0x55434F), wood = tone(0xDDC0B4, 0x46303A), woodDark = tone(0xCDAA9D, 0x382630)
+        let glass = tone(0xFDFBFB, 0x8E7C8B), glassEdge = tone(0xCDBBC1, 0x5E4C5B)
+
+        // The two finished pieces, each on a soft pool of its own light and held by small clips.
+        func piece(_ x: CGFloat, _ y: CGFloat, _ color: Color, clips: [CGPoint], _ paths: [(Path, Color)]) {
+            let r: CGFloat = 0.24 * u
+            ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)),
+                     with: .radialGradient(Gradient(colors: [color.opacity(0.22), color.opacity(0)]), center: CGPoint(x: x, y: y), startRadius: 0, endRadius: r))
+            let place = CGAffineTransform(translationX: x, y: y).scaledBy(x: u, y: u)
+            for clip in clips {
+                ctx.fill(Path(ellipseIn: CGRect(x: clip.x - 0.011, y: clip.y - 0.011, width: 0.022, height: 0.022)).applying(place), with: .color(metal))
+            }
+            for (path, tube) in paths { neonTube(ctx, path.applying(place), tube, width: 0.0095 * u) }
+        }
+        var moon = Path()
+        moon.move(to: CGPoint(x: 0.03, y: -0.085))
+        moon.addCurve(to: CGPoint(x: 0.08, y: 0.045), control1: CGPoint(x: -0.12, y: -0.08), control2: CGPoint(x: -0.07, y: 0.15))
+        moon.addCurve(to: CGPoint(x: 0.03, y: -0.085), control1: CGPoint(x: 0.015, y: 0.05), control2: CGPoint(x: -0.01, y: -0.025))
+        moon.closeSubpath()
+        piece(0.15 * u, lit, amber, clips: [CGPoint(x: -0.06, y: 0.01), CGPoint(x: 0.03, y: 0.077)], [(moon, amber)])
+
+        var balloon = Path()
+        balloon.move(to: CGPoint(x: -0.022, y: 0.06))
+        balloon.addCurve(to: CGPoint(x: 0, y: -0.1), control1: CGPoint(x: -0.05, y: 0.02), control2: CGPoint(x: -0.12, y: -0.1))
+        balloon.addCurve(to: CGPoint(x: 0.022, y: 0.06), control1: CGPoint(x: 0.12, y: -0.1), control2: CGPoint(x: 0.05, y: 0.02))
+        balloon.closeSubpath()
+        var basket = Path()
+        basket.addLines([CGPoint(x: -0.022, y: 0.092), CGPoint(x: 0.022, y: 0.092), CGPoint(x: 0.015, y: 0.125), CGPoint(x: -0.015, y: 0.125)])
+        basket.closeSubpath()
+
+        // The cable drops from the balloon to the transformer on the bench.
+        let hang = CGPoint(x: w - 0.15 * u, y: lit), post = CGPoint(x: w - 0.12 * u, y: h - (bench + 0.18) * u)
+        var cable = Path()
+        let drop: CGFloat = post.y - hang.y - 0.12 * u, bow: CGFloat = min(0.12 * u, 0.4 * drop)
+        cable.move(to: CGPoint(x: hang.x, y: hang.y + 0.12 * u))
+        cable.addCurve(to: post, control1: CGPoint(x: post.x + bow, y: post.y - 0.65 * drop), control2: CGPoint(x: post.x + bow, y: post.y - 0.3 * drop))
+        ctx.stroke(cable, with: .color(metal), lineWidth: 0.007 * u)
+        piece(hang.x, hang.y, coral, clips: [CGPoint(x: -0.073, y: -0.045), CGPoint(x: 0.073, y: -0.045)], [(balloon, coral), (basket, aqua)])
+
+        // Crate of glass tubes: rods spread from one foot, so they never cross.
+        let rods: [(lean: CGFloat, long: CGFloat)] = [(-0.3, 0.27), (-0.17, 0.34), (-0.05, 0.29), (0.07, 0.36), (0.19, 0.28), (0.32, 0.31)]
+        for (i, rod) in rods.enumerated() {
+            let foot = CGPoint(x: (0.1 + 0.022 * CGFloat(i)) * u, y: h - (bench + 0.03) * u)
+            let top = CGPoint(x: foot.x + sin(rod.lean) * rod.long * u, y: foot.y - cos(rod.lean) * rod.long * u)
+            var line = Path()
+            line.addLines([foot, top])
+            ctx.stroke(line, with: .color(glassEdge), style: StrokeStyle(lineWidth: 0.017 * u, lineCap: .round))
+            ctx.stroke(line, with: .color(glass), style: StrokeStyle(lineWidth: 0.009 * u, lineCap: .round))
+        }
+        box(0.06, bench, 0.2, 0.13, wood, round: 0.01)
+        box(0.06, bench + 0.06, 0.2, 0.012, woodDark)
+
+        // Transformer with two porcelain posts.
+        box(-0.3, bench, 0.22, 0.13, metal, round: 0.018)
+        box(-0.275, bench + 0.03, 0.09, 0.07, tone(0xB39A9F, 0x45353F), round: 0.012)
+        for x in [CGFloat(-0.26), -0.14] {
+            box(x, bench + 0.13, 0.04, 0.02, glassEdge, round: 0.008)
+            box(x + 0.008, bench + 0.15, 0.024, 0.03, glass, round: 0.01)
+        }
+
+        // Burner: a low rail with a row of small flames.
+        for i in 0..<5 {
+            let x: CGFloat = 0.36 * u + CGFloat(i) * 0.026 * u, y: CGFloat = h - (bench + 0.035) * u
+            var flame = Path()
+            flame.move(to: CGPoint(x: x, y: y - (i % 2 == 0 ? 0.05 : 0.038) * u))
+            flame.addQuadCurve(to: CGPoint(x: x, y: y), control: CGPoint(x: x + 0.02 * u, y: y - 0.008 * u))
+            flame.addQuadCurve(to: CGPoint(x: x, y: y - (i % 2 == 0 ? 0.05 : 0.038) * u), control: CGPoint(x: x - 0.02 * u, y: y - 0.008 * u))
+            ctx.fill(flame, with: .color(aqua.opacity(0.75)))
+        }
+        box(0.335, bench, 0.155, 0.036, metal, round: 0.01)
+
+        // Bench: a thick top, then a front with drawers.
+        box(0, 0, w / u, bench, woodDark)
+        box(0, bench - 0.025, w / u, 0.028, wood)
+        let drawers: Int = max(2, Int(w / (0.33 * u)))
+        let pitch: CGFloat = w / u / CGFloat(drawers)
+        for i in 0..<drawers {
+            box((CGFloat(i) + 0.06) * pitch, 0.03, 0.88 * pitch, bench - 0.08, wood.opacity(0.45), round: 0.012)
+        }
+    }
+}
+
+/// A shop sign hanging from a nail: a dark board edged with a lit coral tube, a small amber star inside.
+private struct NeonShopIcon: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let s: CGFloat = min(size.width, size.height)
+            let tile = Path(roundedRect: CGRect(x: 0, y: 0, width: s, height: s), cornerRadius: 0.24 * s, style: .continuous)
+            ctx.fill(tile, with: .linearGradient(Gradient(colors: [Color(rgb: 0xE4588C), Color(rgb: 0xA01F53)]),
+                                                 startPoint: .zero, endPoint: CGPoint(x: s, y: s)))
+            // Two cords up to one nail.
+            var cord = Path()
+            cord.addLines([CGPoint(x: 0.27 * s, y: 0.36 * s), CGPoint(x: 0.5 * s, y: 0.14 * s), CGPoint(x: 0.73 * s, y: 0.36 * s)])
+            ctx.stroke(cord, with: .color(Color(rgb: 0xFFE3EA)), style: StrokeStyle(lineWidth: 0.04 * s, lineCap: .round, lineJoin: .round))
+            ctx.fill(Path(ellipseIn: CGRect(x: 0.45 * s, y: 0.08 * s, width: 0.1 * s, height: 0.1 * s)), with: .color(Color(rgb: 0xFFE3EA)))
+
+            let board = CGRect(x: 0.12 * s, y: 0.32 * s, width: 0.76 * s, height: 0.55 * s)
+            ctx.fill(Path(roundedRect: board, cornerRadius: 0.14 * s, style: .continuous), with: .color(Color(rgb: 0x2A1024)))
+            neonTube(ctx, Path(roundedRect: board.insetBy(dx: 0.07 * s, dy: 0.07 * s), cornerRadius: 0.08 * s, style: .continuous),
+                     Color(rgb: 0xFF6F9F), width: 0.036 * s)
+            var star = Path()
+            for i in 0..<10 {
+                let a: CGFloat = CGFloat(i) * .pi / 5 - .pi / 2, r: CGFloat = (i % 2 == 0 ? 0.125 : 0.058) * s
+                let p = CGPoint(x: board.midX + r * cos(a), y: board.midY + 0.008 * s + r * sin(a))
+                if i == 0 { star.move(to: p) } else { star.addLine(to: p) }
+            }
+            star.closeSubpath()
+            ctx.fill(star, with: .color(Color(rgb: 0xFFC55C)))
+        }
+    }
 }
 
 /// Integer arithmetic shared by the math games. Division only counts when it is exact.
@@ -36,12 +210,23 @@ enum ArithOp: CaseIterable, Hashable {
         }
     }
 
+    /// Stable name for accessibility identifiers: never localized.
     var name: String {
         switch self {
         case .add: "plus"
         case .sub: "minus"
         case .mul: "times"
         case .div: "divide"
+        }
+    }
+
+    /// What VoiceOver says.
+    var spokenName: String {
+        switch self {
+        case .add: String(localized: "plus")
+        case .sub: String(localized: "minus")
+        case .mul: String(localized: "times")
+        case .div: String(localized: "divide")
         }
     }
 
@@ -136,16 +321,17 @@ struct MissingSignView: View {
     @State private var filled: [ArithOp] = []
     @State private var serial = 0
 
-    private var accent: Color { Area.math.color }
+    private var accent: Color { GameInfo.missingSign.tint }
 
     var body: some View {
         VStack(spacing: 24) {
             Spacer()
             Text("Which sign fits?")
                 .font(Theme.body(16).weight(.bold))
-                .foregroundStyle(Area.math.ink)
+                .foregroundStyle(GameInfo.missingSign.ink)
                 .padding(.horizontal, 14).padding(.vertical, 6)
-                .background(accent.opacity(0.14), in: Capsule())
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(accent.opacity(0.4), lineWidth: 1))
             // The shake sits on a stable container, outside the per-problem identity, so it survives the deal.
             ZStack {
                 if let problem {
@@ -159,11 +345,7 @@ struct MissingSignView: View {
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)
                     .frame(maxWidth: .infinity)
-                    .background {
-                        Theme.shape.fill(Theme.card)
-                            .overlay(Theme.shape.strokeBorder(Color.primary.opacity(0.06), lineWidth: 1))
-                            .shadow(color: .black.opacity(0.07), radius: 10, y: 4)
-                    }
+                    .background { SignBoard() }
                     .id(serial)
                     .transition(.scale(scale: 0.9).combined(with: .opacity))
                 }
@@ -172,10 +354,15 @@ struct MissingSignView: View {
             Spacer()
             HStack(spacing: 10) {
                 ForEach(ArithOp.allCases, id: \.self) { op in
-                    Button { tap(op) } label: { Text(op.symbol).font(Theme.title(34)) }
+                    Button { tap(op) } label: {
+                        // The same thin tube runs round every key, so only the sign tells them apart.
+                        Text(verbatim: op.symbol).font(Theme.title(34))
+                            .frame(maxWidth: .infinity, minHeight: 60)
+                            .overlay(Theme.shape.inset(by: 5).stroke(.white.opacity(0.45), lineWidth: 1.5))
+                    }
                         .buttonStyle(ChoiceButtonStyle(tint: accent))
                         .accessibilityIdentifier("answer.\(op.name)")
-                        .accessibilityLabel(op.name)
+                        .accessibilityLabel(op.spokenName)
                 }
             }
         }
@@ -183,14 +370,29 @@ struct MissingSignView: View {
         .task { deal() }
     }
 
+    /// The equation hangs on a sign board edged with one lit tube: static strokes, no blur.
+    private struct SignBoard: View {
+        var body: some View {
+            let tube = Theme.shape.inset(by: 4.5)
+            let tint = GameInfo.missingSign.tint
+            Theme.shape.fill(Theme.card)
+                .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
+                .overlay(tube.stroke(tint.opacity(0.08), lineWidth: 9))
+                .overlay(tube.stroke(tint.opacity(0.16), lineWidth: 6))
+                .overlay(tube.stroke(tint, lineWidth: 2.5))
+                .overlay(tube.stroke(.white.opacity(0.55), lineWidth: 0.8))
+                .overlay(Theme.shape.strokeBorder(Color.primary.opacity(0.08), lineWidth: 1))
+        }
+    }
+
     private func equation(_ p: MissingSignLogic.Problem, size: CGFloat) -> some View {
         HStack(spacing: size * 0.2) {
             ForEach(p.numbers.indices, id: \.self) { i in
                 if i > 0 { blank(i - 1, size: size) }
-                Text(ArithOp.text(p.numbers[i]))
+                Text(verbatim: ArithOp.text(p.numbers[i]))
             }
-            Text("=").foregroundStyle(.secondary)
-            Text(ArithOp.text(p.result))
+            Text(verbatim: "=").foregroundStyle(.secondary)
+            Text(verbatim: ArithOp.text(p.result))
         }
         .font(Theme.number(size))
         .lineLimit(1)
@@ -202,8 +404,8 @@ struct MissingSignView: View {
         let done = i < filled.count, next = i == filled.count
         let pop: CGFloat = done && !Theme.reduceMotion ? 1.14 : 1
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        return Text(done ? filled[i].symbol : "?")
-            .foregroundStyle(done ? AnyShapeStyle(.white) : next ? AnyShapeStyle(Area.math.ink) : AnyShapeStyle(.secondary))
+        return Text(verbatim: done ? filled[i].symbol : "?")
+            .foregroundStyle(done ? AnyShapeStyle(.white) : next ? AnyShapeStyle(GameInfo.missingSign.ink) : AnyShapeStyle(.secondary))
             .frame(minWidth: size * 1.1, minHeight: size * 1.3)
             .background {
                 if done {
