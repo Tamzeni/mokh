@@ -1,6 +1,6 @@
 # Mokh - App Store listing text
 
-Ready to paste into App Store Connect (English (U.S.), the only localization for now).
+Ready to paste into App Store Connect (English (U.S.); the listing itself is not translated yet).
 Limits are from Apple's help pages, checked 2026-12-21:
 [App information](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information)
 (name 2-30 characters, subtitle 30) and
@@ -13,16 +13,7 @@ intelligence claims, no comparison with or mention of any other app or product, 
 
 ## App name (30 max)
 
-Pick one:
-
-| Option | Length |
-|---|---|
-| `Mokh` | 4 |
-| `Mokh: Quick Puzzle Games` | 24 |
-| `Mokh: Mind Games Offline` | 24 |
-
-Recommended: `Mokh: Quick Puzzle Games` (the words in the name are searchable, so they are left out of
-the keywords).
+`Mokh: Mind Games Offline` (24, chosen by the owner 2026-12-21 and in use since 1.3.0).
 
 ## Subtitle (30 max)
 
@@ -53,17 +44,21 @@ SIX AREAS, 27 GAMES
 - Problem solving: Next in Line, Heavyweight, Flip Side, Missing Piece
 - Math: Free Fall, Face Off, Sign Here, Nail It
 
-Fling cards, sort shapes into bins, steer traffic through a junction, stop pouring cups right on the line, track marked dots through a shuffle, call where a hidden ball bounces out, and solve sums before they hit the floor.
+Fling cards, sort shapes into bins, route signals through a circuit, stop charging cells right between the brackets, track marked dots through a shuffle, call where a hidden ball bounces out, and solve sums before they hit the floor.
 
 LEVELS THAT FOLLOW YOU
 Every game has 20 levels. Three right answers in a row move you up, a miss moves you down, and each game remembers where you left off. Levels are grouped into ranks, from Spark to Zenith.
+
+THREE DIFFICULTIES
+Easy, Medium and Hard apply to every game. Each round earns points, and Mokh suggests the next difficulty when you are ready for it. You decide.
 
 DAILY RUN
 Not sure what to play? The daily run picks three games from the areas you have played least and plays them back to back.
 
 YOUR STATS
 - A 0-1000 rating for each game, each area and overall, compared only with your own past rounds
-- The change over 7 days, 30 days or all time, with a trend chart
+- The change over 7 days, 30 days or all time, with a trend chart you can drag
+- Focus on one area, or open any day to see its rounds
 - A level-over-time chart and top scores for every game
 - An activity grid, streaks and plain-language highlights
 - Player titles and 12 badges to collect
@@ -75,7 +70,8 @@ OFFLINE AND PRIVATE
 - No account, no sign-in
 - No ads and no purchases
 - No network connection needed, and nothing is collected: your history stays on your device
-- Light and dark mode, and text outside the game boards follows your system text size
+- 47 languages
+- Light and dark mode, marks on colours for colour-blind players, and text outside the game boards follows your system text size
 
 Mokh is open source under the MIT licence.
 ```
@@ -92,21 +88,15 @@ words already in the recommended name and subtitle are left out, as
 No other app or company names. Every keyword is longer than two characters.
 If you pick a different name or subtitle, swap words from it out of this list and back in here.
 
-## What's new in version 1.2.0 (4000 max)
-
-Apple does not show this field for an app's first App Store version
-([source](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information)).
-If 1.2.0 is Mokh's first release on the App Store, skip it there and use the text as the TestFlight
-"What to Test" note instead.
+## What's new in version 1.4.0 (4000 max)
 
 ```
-- Daily run: three games from the areas you have played least, back to back.
-- Ranks, player titles and 12 badges to earn.
-- A new Play tab: one swipeable row of games per area, with your level on every card and this week's streak.
-- A new Stats tab: a rating dial, 7 day, 30 day and all-time views, a trend chart, highlights, area trends and an activity grid.
-- Each game now shows its level over time.
-- Confetti on a new best score and a shine when your level goes up.
-- A new app icon and a new typeface.
+- Three difficulties for every game: Easy, Medium and Hard, with points toward the next one.
+- A look of its own for each of the 27 games.
+- Stats you can touch: drag the trend, focus on one area, open any day.
+- 47 languages, right-to-left ones included.
+- Marks on colours when Differentiate Without Color is on.
+- Ink Trap is easier to read, Blind Bounce is harder from the start, and similar games no longer share a colour.
 ```
 
 ## Copyright
