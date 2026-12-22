@@ -266,6 +266,7 @@ struct StatsView: View {
                 .padding(.vertical, 16)
                 .readableWidth(wide ? 1100 : 700, when: regular)
             }
+            .clearWindowControls()
             .onGeometryChange(for: CGFloat.self) { proxy in proxy.size.width } action: { newWidth in width = newWidth }
             .background(Backdrop())
             .toolbar(.hidden, for: .navigationBar)

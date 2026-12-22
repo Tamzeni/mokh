@@ -57,8 +57,8 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            Tab("Play", systemImage: "brain.head.profile", value: 0) { HomeView().clearWindowControls() }
-            Tab("Stats", systemImage: "chart.line.uptrend.xyaxis", value: 1) { StatsView().clearWindowControls() }
+            Tab("Play", systemImage: "brain.head.profile", value: 0) { HomeView() }
+            Tab("Stats", systemImage: "chart.line.uptrend.xyaxis", value: 1) { StatsView() }
         }
         // Scalable text stops growing at AX2: past it the fixed-size cards and rows stop fitting.
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
