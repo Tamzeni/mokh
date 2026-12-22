@@ -185,14 +185,14 @@ private struct ChargingStationIcon: View {
 struct PourOverLogic {
     enum Outcome: Equatable { case served, tooEarly, overflow }
 
-    /// Pour for `on` seconds, pause for `off`, repeat; `phase` shifts where in the cycle the pour starts.
+    /// Charge for `on` seconds, pause for `off`, repeat; `phase` shifts where in the cycle the charge starts.
     struct Pulse: Equatable {
         let on: Double
         let off: Double
         let phase: Double
         var period: Double { on + off }
 
-        func poured(until u: Double) -> Double {
+        func charged(until u: Double) -> Double {
             let n = (u / period).rounded(.down)
             return n * on + min(u - n * period, on)
         }
@@ -200,30 +200,30 @@ struct PourOverLogic {
         func isOn(at t: Double) -> Bool { (t + phase).truncatingRemainder(dividingBy: period) < on }
     }
 
-    /// One liquid going into a cup. Levels are fractions of the cup height: 0 is the bottom, 1 the rim.
+    /// One charge going into a cell. Levels are fractions of the cell height: 0 is empty, 1 is full.
     struct Stage: Equatable {
         let lo: Double
         let hi: Double
-        /// Cup heights per second while pouring.
+        /// Cell heights per second while charging.
         let speed: Double
         let pulse: Pulse?
 
-        func pourTime(after t: Double) -> Double {
+        func chargeTime(after t: Double) -> Double {
             guard t > 0 else { return 0 }
             guard let p = pulse else { return t }
-            return p.poured(until: t + p.phase) - p.poured(until: p.phase)
+            return p.charged(until: t + p.phase) - p.charged(until: p.phase)
         }
 
-        func level(from base: Double, after t: Double) -> Double { base + speed * pourTime(after: t) }
+        func level(from base: Double, after t: Double) -> Double { base + speed * chargeTime(after: t) }
 
-        func isPouring(after t: Double) -> Bool { t >= 0 && (pulse?.isOn(at: t) ?? true) }
+        func isCharging(after t: Double) -> Bool { t >= 0 && (pulse?.isOn(at: t) ?? true) }
 
         /// Earliest time after the stage starts at which the level reaches `x`.
         func time(toReach x: Double, from base: Double) -> Double {
             let need = (x - base) / speed
             guard need > 0 else { return 0 }
             guard let p = pulse else { return need }
-            let target = need + p.poured(until: p.phase)
+            let target = need + p.charged(until: p.phase)
             var n = (target / p.on).rounded(.down)
             var rem = target - n * p.on
             // Tolerance: a level reached exactly as a pulse ends must not round into the next pulse.
@@ -240,23 +240,23 @@ struct PourOverLogic {
     struct Order: Equatable {
         let level: Int
         let stages: [Stage]
-        let drink: Int
+        let tone: Int
     }
 
     /// Fairness floor: every band stays open at least this long, at any level.
     static let minWindow = 0.35
     /// Highest band edge, so there is always room to overflow above it.
     static let bandTop = 0.85
-    static let milkGap = 0.12
-    static let milkDelay = 0.3
-    /// Minimum gap between two cups' first band entries.
+    static let boostGap = 0.12
+    static let boostDelay = 0.3
+    /// Minimum gap between two cells' first band entries.
     static let entrySeparation = 0.4
-    static let drinkCount = 3
+    static let toneCount = 3
 
     private static func clamped(_ level: Int) -> Int { min(max(level, 1), 20) }
     private static func ramp(_ level: Int) -> Double { Double(clamped(level) - 1) / 19 }
 
-    static func cupCount(level: Int) -> Int {
+    static func cellCount(level: Int) -> Int {
         switch clamped(level) {
         case ...3: 2
         case ...8: 3
@@ -267,7 +267,7 @@ struct PourOverLogic {
 
     static func bandWidth(level: Int) -> Double { 0.18 - 0.11 * ramp(level) }
     static func maxSpeed(level: Int) -> Double { bandWidth(level: level) / minWindow }
-    /// Base fill speed in cup heights per second, before jitter and the fairness cap.
+    /// Base fill speed in cell heights per second, before jitter and the fairness cap.
     static func speed(level: Int) -> Double { 0.14 + 0.05 * ramp(level) }
     static func twoStageChance(level: Int) -> Double { level < 7 ? 0 : 0.3 + 0.02 * Double(clamped(level) - 7) }
     static func pulseChance(level: Int) -> Double { level < 12 ? 0 : 0.4 }
@@ -291,16 +291,16 @@ struct PourOverLogic {
         }
         let stages: [Stage]
         if r(0...1) < twoStageChance(level: level) {
-            let first = stage(lo: r(0.18...min(0.40, bandTop - 2 * bw - milkGap)))
-            stages = [first, stage(lo: r((first.hi + milkGap)...(bandTop - bw)))]
+            let first = stage(lo: r(0.18...min(0.40, bandTop - 2 * bw - boostGap)))
+            stages = [first, stage(lo: r((first.hi + boostGap)...(bandTop - bw)))]
         } else {
             stages = [stage(lo: r(0.25...(bandTop - bw)))]
         }
-        return Order(level: clamped(level), stages: stages, drink: Int.random(in: 0..<drinkCount, using: &rng))
+        return Order(level: clamped(level), stages: stages, tone: Int.random(in: 0..<toneCount, using: &rng))
     }
 
-    /// When a new order starts pouring: no earlier than `earliest`, and with its first band entry
-    /// at least `entrySeparation` from every other cup's next band entry (absolute game times).
+    /// When a new order starts charging: no earlier than `earliest`, and with its first band entry
+    /// at least `entrySeparation` from every other cell's next band entry (absolute game times).
     static func startTime(for order: Order, earliest: Double, avoiding entries: [Double]) -> Double {
         let lead = order.stages[0].time(toReach: order.stages[0].lo, from: 0)
         var start = earliest
@@ -336,11 +336,11 @@ struct PourOverView: View {
     @State private var rng = SystemRandomNumberGenerator()
     @State private var stations: [Station] = []
     @State private var touching: Set<Int> = []
-    @State private var clock = PourClock()
+    @State private var clock = ChargeClock()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let clearDelay = 0.6
-    /// First-charge colours, one per order's `drink` index. Kept clear of the mint band colour.
+    /// First-charge colours, one per order's `tone` index. Kept clear of the mint band colour.
     private static let charges: [Color] = [Theme.palette[1], Theme.palette[4], Theme.palette[0]]
     /// The second charge, stacked on top of the first.
     private static let boost = Theme.palette[2]
@@ -375,7 +375,7 @@ struct PourOverView: View {
                         .accessibilityHint("Cuts the charge")
                         .accessibilityAddTraits(.isButton)
                         .accessibilityAction { stop(i) }
-                        .accessibilityIdentifier("cup.\(i)")
+                        .accessibilityIdentifier("cell.\(i)")
                         .position(x: r.midX, y: r.midY)
                 }
             }
@@ -395,7 +395,7 @@ struct PourOverView: View {
                 let rimAt = s.stageStart + s.current.time(toReach: 1, from: s.base)
                 if t >= rimAt { finish(i, .overflow, level: 1, at: rimAt) }
             }
-            let target = PourOverLogic.cupCount(level: session.level)
+            let target = PourOverLogic.cellCount(level: session.level)
             while stations.count > target, let last = stations.last, last.result != nil,
                   t >= last.resultAt + Self.clearDelay {
                 stations.removeLast()
@@ -426,7 +426,7 @@ struct PourOverView: View {
         if outcome == .served, s.stage + 1 < s.order.stages.count {
             s.stage += 1
             s.base = x
-            s.stageStart = t + PourOverLogic.milkDelay
+            s.stageStart = t + PourOverLogic.boostDelay
             stations[i] = s
             return
         }
@@ -459,7 +459,7 @@ struct PourOverView: View {
     }
 
     private static func chargeColor(_ s: Station, stage: Int) -> Color {
-        stage == 0 ? charges[s.order.drink % charges.count] : boost
+        stage == 0 ? charges[s.order.tone % charges.count] : boost
     }
 
     /// Lit at the top of a charge, deep at its bottom.
@@ -546,7 +546,7 @@ struct PourOverView: View {
         func y(_ level: Double) -> CGFloat { cell.maxY - CGFloat(level) * cell.height }
 
         let total = s.level(at: t)
-        let charging = s.result == nil && t >= s.stageStart && total < 1 && s.current.isPouring(after: t - s.stageStart)
+        let charging = s.result == nil && t >= s.stageStart && total < 1 && s.current.isCharging(after: t - s.stageStart)
         let energy = chargeColor(s, stage: s.stage)
         if let result = s.result {
             // The verdict takes the emitter's place, so the cell below still shows where the charge stopped.
@@ -595,7 +595,6 @@ struct PourOverView: View {
         }
         let goal = s.current
         let armed = s.result != nil || t >= s.stageStart - 0.3
-        let onTarget = armed && total >= goal.lo && total <= goal.hi
         if armed { inner.fill(slab(goal.lo, goal.hi), with: .color(band.opacity(0.2))) }
         let surf = y(total)
         if total > 0.002 {
@@ -641,7 +640,7 @@ struct PourOverView: View {
                 brackets.addLines([CGPoint(x: x + d, y: yHi), CGPoint(x: x, y: yHi), CGPoint(x: x, y: yLo), CGPoint(x: x + d, y: yLo)])
             }
             layer.stroke(brackets, with: .color(band.opacity(active ? 1 : 0.6)),
-                         style: StrokeStyle(lineWidth: !active ? 2 : onTarget ? 4.5 : 2.5, lineCap: .round, lineJoin: .round, dash: active ? [] : [3, 3]))
+                         style: StrokeStyle(lineWidth: active ? 2.5 : 2, lineCap: .round, lineJoin: .round, dash: active ? [] : [3, 3]))
             let dot = Path(ellipseIn: CGRect(x: cell.maxX + 14, y: (yHi + yLo) / 2 - 4.5, width: 9, height: 9))
             layer.fill(dot, with: .color(chargeColor(s, stage: k)))
             layer.stroke(dot, with: .color(Color.primary.opacity(0.5)), lineWidth: 1)
@@ -702,7 +701,7 @@ struct PourOverView: View {
 
 /// session.elapsed ticks about 30 times a second; this extrapolates between ticks for display-rate
 /// motion and never runs backwards. Mutated during rendering on purpose: it is not observed.
-private final class PourClock {
+private final class ChargeClock {
     private var base = -1.0
     private var baseDate = Date.distantPast
     private var last = 0.0

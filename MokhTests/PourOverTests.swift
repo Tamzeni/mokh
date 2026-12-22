@@ -16,21 +16,21 @@ struct PourOverTests {
         }
     }
 
-    @Test func cupCountPerLevel() {
+    @Test func cellCountPerLevel() {
         for level in 1...20 {
             let expected = level <= 3 ? 2 : level <= 8 ? 3 : level <= 14 ? 4 : 5
-            #expect(L.cupCount(level: level) == expected)
+            #expect(L.cellCount(level: level) == expected)
         }
     }
 
-    @Test func ordersAreFairAndInsideTheCup() {
+    @Test func ordersAreFairAndInsideTheCell() {
         var rng = SeededRNG(seed: 7)
         for level in [1, 5, 10, 20] {
             var twoStage = 0, pulsed = 0
             for _ in 0..<300 {
                 let o = L.makeOrder(level: level, using: &rng)
                 #expect(o.level == level)
-                #expect((0..<L.drinkCount).contains(o.drink))
+                #expect((0..<L.toneCount).contains(o.tone))
                 #expect(o.stages.count == 1 || o.stages.count == 2)
                 if level < 7 { #expect(o.stages.count == 1) }
                 if o.stages.count == 2 {
@@ -49,7 +49,7 @@ struct PourOverTests {
                         let w = s.secondsInBand(from: base)
                         #expect(w >= L.minWindow)
                         #expect(abs(w - sampledSecondsInBand(s, from: base)) < 0.01)
-                        // The pour still reaches the rim, so a missed cup overflows.
+                        // The charge still reaches the top, so a missed cell overloads.
                         #expect(s.time(toReach: 1, from: base) > s.time(toReach: s.hi, from: base))
                     }
                 }
@@ -89,7 +89,7 @@ struct PourOverTests {
         for level in [1, 5, 10, 20] {
             for _ in 0..<300 {
                 let o = L.makeOrder(level: level, using: &rng)
-                let others = (0..<L.cupCount(level: level) - 1).map { _ in Double.random(in: 0...8, using: &rng) }
+                let others = (0..<L.cellCount(level: level) - 1).map { _ in Double.random(in: 0...8, using: &rng) }
                 let earliest = Double.random(in: 0...3, using: &rng)
                 let start = L.startTime(for: o, earliest: earliest, avoiding: others)
                 let entry = start + o.stages[0].time(toReach: o.stages[0].lo, from: 0)
