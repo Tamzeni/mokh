@@ -18,8 +18,143 @@ extension GameInfo {
                       text: String(localized: "The timer shrinks as you climb. Later: up and down arrows (swipe up or down), bigger swarms and shifting positions.")),
         ],
         refScore: 7000, // ~75 trials of ~0.8 s, ~70 correct at a mean level of ~10: 70 x 10 x 10
-        makeView: { AnyView(CenterArrowView(session: $0)) }
+        makeView: { AnyView(CenterArrowView(session: $0)) },
+        art: GameArt(tint: Color(rgb: 0x0C7C6C), ink: .dual(0x00564A, 0x86E5D0),
+                     backdrop: { CoastBackdrop() }, icon: { CoastIcon() })
     )
+}
+
+// MARK: - World: a quiet coast
+
+/// The sea seen from between two dunes, with marram grass and a slatted sand fence.
+/// The sun sits in the middle and the grass fans out evenly, so nothing in the scene points left or right.
+private struct CoastBackdrop: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        LinearGradient(colors: [tone(0xEFF8F4, 0x0A1A19), tone(0xD5EDE5, 0x14322E)], startPoint: .top, endPoint: .bottom)
+            .overlay { Canvas { ctx, size in draw(ctx, size) } }
+    }
+
+    private func tone(_ light: UInt32, _ dark: UInt32) -> Color { Color(rgb: scheme == .dark ? dark : light) }
+
+    private func draw(_ ctx: GraphicsContext, _ size: CGSize) {
+        let w = size.width, h = size.height, u = min(w, h)
+        let horizon: CGFloat = h - 0.5 * u
+        let mist = tone(0xE6F4EE, 0x1A3B36), foam = tone(0xF3FBF8, 0x3A6E65)
+
+        // Low banks of haze, then the sun half under the horizon.
+        for (x, y, len) in [(0.02 * w, 0.17, 0.4), (0.98 * w, 0.21, 0.44), (0.1 * w, 0.1, 0.34), (0.9 * w, 0.12, 0.3)] as [(CGFloat, CGFloat, CGFloat)] {
+            let bank = CGRect(x: x - len * u / 2, y: horizon - y * u, width: len * u, height: 0.035 * u)
+            ctx.fill(Path(roundedRect: bank, cornerRadius: 0.0175 * u), with: .color(mist))
+        }
+        let sun = CGRect(x: w / 2 - 0.13 * u, y: horizon - 0.13 * u, width: 0.26 * u, height: 0.26 * u)
+        ctx.fill(Path(ellipseIn: sun), with: .color(tone(0xFBF0D2, 0x3B5648)))
+
+        // Sea, with the sun's glitter in uneven bars (no taper, so it never reads as an arrowhead).
+        ctx.fill(Path(CGRect(x: 0, y: horizon, width: w, height: h - horizon)),
+                 with: .linearGradient(Gradient(colors: [tone(0xA5D5C9, 0x1B4A43), tone(0xC3E5DB, 0x235A51)]),
+                                       startPoint: CGPoint(x: 0, y: horizon), endPoint: CGPoint(x: 0, y: h - 0.16 * u)))
+        for (row, width) in [CGFloat(0.2), 0.12, 0.23, 0.14, 0.2].enumerated() {
+            let y: CGFloat = horizon + (0.03 + 0.034 * CGFloat(row)) * u
+            let glint = CGRect(x: w / 2 - width * u / 2, y: y, width: width * u, height: 0.009 * u)
+            ctx.fill(Path(roundedRect: glint, cornerRadius: 0.0045 * u), with: .color(tone(0xDDF0E4, 0x3A6A5D)))
+        }
+
+        // Two lines of surf and the wet beach.
+        func ripple(_ y: CGFloat, _ height: CGFloat, _ length: CGFloat) -> Path {
+            var line = Path()
+            line.addLines(stride(from: CGFloat(0), through: w + 4, by: 4).map { x in
+                CGPoint(x: x, y: y + height * u * cos((x - w / 2) / (length * u) * 2 * .pi))
+            })
+            return line
+        }
+        ctx.stroke(ripple(h - 0.235 * u, 0.006, 0.31), with: .color(foam), lineWidth: 0.008 * u)
+        let surf = ripple(h - 0.175 * u, 0.012, 0.52)
+        var beach = surf
+        beach.addLine(to: CGPoint(x: w + 4, y: h))
+        beach.addLine(to: CGPoint(x: 0, y: h))
+        ctx.fill(beach, with: .color(tone(0xEFE6CF, 0x2F3A31)))
+        ctx.stroke(surf, with: .color(foam), lineWidth: 0.016 * u)
+
+        // A dune in each corner: `side` is 1 on the left and -1 on the right.
+        func dune(_ side: CGFloat, _ height: CGFloat, _ reach: CGFloat, _ color: Color) {
+            let edge: CGFloat = side > 0 ? 0 : w
+            var hill = Path()
+            hill.move(to: CGPoint(x: edge, y: h))
+            hill.addLine(to: CGPoint(x: edge, y: h - height * u))
+            hill.addCurve(to: CGPoint(x: edge + side * reach * u, y: h),
+                          control1: CGPoint(x: edge + side * 0.42 * reach * u, y: h - 1.12 * height * u),
+                          control2: CGPoint(x: edge + side * 0.55 * reach * u, y: h - 0.08 * height * u))
+            ctx.fill(hill, with: .color(color))
+        }
+        func tuft(_ x: CGFloat, _ y: CGFloat, _ tall: CGFloat, _ color: Color) {
+            var blades = Path()
+            for (i, part) in [CGFloat(0.55), 0.8, 0.68, 0.96, 1, 0.9, 0.74, 0.82, 0.55].enumerated() {
+                let lean: CGFloat = CGFloat(i - 4) * tall * u
+                blades.move(to: CGPoint(x: x + 0.025 * lean, y: h - y * u))
+                blades.addQuadCurve(to: CGPoint(x: x + 0.13 * lean, y: h - (y + tall * part) * u),
+                                    control: CGPoint(x: x + 0.035 * lean, y: h - (y + 0.6 * tall * part) * u))
+            }
+            ctx.stroke(blades, with: .color(color), style: StrokeStyle(lineWidth: 0.045 * tall * u, lineCap: .round))
+        }
+        let far = tone(0xE3D3AE, 0x3A4436), near = tone(0xD6C295, 0x465040)
+        let pale = tone(0x9DBC9D, 0x4A7362), grass = tone(0x6E9F84, 0x5C8A75)
+        tuft(0.2 * u, 0.235, 0.13, pale)
+        dune(1, 0.25, 0.46, far)
+        dune(-1, 0.27, 0.5, far)
+
+        // Sand fence on the right dune: upright slats, no slant.
+        var fence = Path()
+        for i in 0..<7 {
+            let x: CGFloat = w - (0.05 + 0.04 * CGFloat(i)) * u, foot: CGFloat = [0.25, 0.26, 0.26, 0.24, 0.21, 0.17, 0.13][i]
+            fence.addRect(CGRect(x: x - 0.006 * u, y: h - (foot + 0.09) * u, width: 0.012 * u, height: 0.11 * u))
+        }
+        ctx.fill(fence, with: .color(tone(0xB59F78, 0x66705A)))
+        tuft(0.07 * u, 0.13, 0.2, pale)
+        tuft(0.17 * u, 0.09, 0.18, grass)
+        tuft(w - 0.09 * u, 0.09, 0.18, grass)
+        tuft(w - 0.23 * u, 0.03, 0.13, grass)
+        dune(1, 0.15, 0.42, near)
+        dune(-1, 0.13, 0.38, near)
+    }
+}
+
+/// A row of three arrows over sea and sand: the middle one stands out and disagrees with its neighbours.
+private struct CoastIcon: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let s: CGFloat = min(size.width, size.height)
+            let tile = Path(roundedRect: CGRect(x: 0, y: 0, width: s, height: s), cornerRadius: 0.24 * s, style: .continuous)
+            ctx.fill(tile, with: .linearGradient(Gradient(colors: [Color(rgb: 0x1FA58F), Color(rgb: 0x07594D)]),
+                                                 startPoint: .zero, endPoint: CGPoint(x: 0, y: s)))
+            var scene = ctx
+            scene.clip(to: tile)
+            for (y, color) in [(0.74, 0xD9F3EA), (0.79, 0xE9D3A0)] as [(CGFloat, UInt32)] {
+                var band = Path()
+                band.move(to: CGPoint(x: 0, y: (y + 0.05) * s))
+                band.addQuadCurve(to: CGPoint(x: s, y: (y + 0.05) * s), control: CGPoint(x: 0.5 * s, y: (y - 0.05) * s))
+                band.addLine(to: CGPoint(x: s, y: s))
+                band.addLine(to: CGPoint(x: 0, y: s))
+                scene.fill(band, with: .color(Color(rgb: color)))
+            }
+            // `up` is 1 for an arrow pointing up and -1 for one pointing down.
+            func arrow(_ x: CGFloat, _ y: CGFloat, _ tall: CGFloat, up: CGFloat) -> Path {
+                var p = Path()
+                p.addLines([(0, -0.5), (0.36, -0.08), (0.14, -0.08), (0.14, 0.5), (-0.14, 0.5), (-0.14, -0.08), (-0.36, -0.08)].map { (px: CGFloat, py: CGFloat) in
+                    CGPoint(x: (x + px * tall) * s, y: (y + up * py * tall) * s)
+                })
+                p.closeSubpath()
+                return p
+            }
+            let round = StrokeStyle(lineWidth: 0.04 * s, lineJoin: .round)
+            for (x, y, tall, up, color) in [(0.18, 0.42, 0.32, -1, 0x7FD0BE), (0.82, 0.42, 0.32, -1, 0x7FD0BE), (0.5, 0.41, 0.54, 1, 0xFFF6DF)] as [(CGFloat, CGFloat, CGFloat, CGFloat, UInt32)] {
+                let shape = arrow(x, y, tall, up: up)
+                ctx.fill(shape, with: .color(Color(rgb: color)))
+                ctx.stroke(shape, with: .color(Color(rgb: color)), style: round)
+            }
+        }
+    }
 }
 
 struct CenterArrowLogic {
@@ -102,7 +237,7 @@ struct CenterArrowView: View {
             GeometryReader { geo in
                 // The card flies off on a swipe and snaps back when the next cluster is shown.
                 SwipeSurface(directions: fourWay ? Set(SwipeDirection.allCases) : [.left, .right],
-                             tint: Area.attention.color, id: shown) { s in
+                             tint: GameInfo.centerArrow.ink, id: shown) { s in
                     answer(Self.direction(s))
                 } card: {
                     cluster(in: geo.size)
@@ -111,10 +246,11 @@ struct CenterArrowView: View {
             }
             Text("Swipe where the centre arrow points")
                 .font(Theme.body(14))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(GameInfo.centerArrow.ink)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 6)
-                .background(Area.attention.color.opacity(0.12), in: Capsule())
+                .background(Theme.card, in: Capsule())
+                .overlay(Capsule().strokeBorder(GameInfo.centerArrow.tint.opacity(0.35), lineWidth: 1))
         }
         .padding(16)
         .task(id: serial) { await step() }
@@ -126,21 +262,22 @@ struct CenterArrowView: View {
             // Moving clusters keep the old cell size so they still have room to roam sideways.
             let cell = min(trial.offset == .zero ? 80 : 56, size.width / span, size.height / span)
             let side = span * cell
-            let tint = Area.attention.color
             // The card hugs the arrows: a strip for a row, a square for a cross or a diamond.
             let cardWidth = CGFloat(2 * (trial.arrows.map { abs($0.x) }.max() ?? 0) + 1) * cell
             let cardHeight = CGFloat(2 * (trial.arrows.map { abs($0.y) }.max() ?? 0) + 1) * cell
             ZStack {
+                // A plain panel with a rope edge just outside it: even twists, so it has no direction.
                 Theme.shape.fill(Theme.card)
-                    .overlay(Theme.shape.strokeBorder(Color.primary.opacity(0.06), lineWidth: 1))
-                    .shadow(color: .black.opacity(0.08), radius: 10, y: 4)
+                    .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
+                    .overlay(Theme.shape.stroke(Color.dual(0xCDB88A, 0x6E7259), lineWidth: 6))
+                    .overlay(Theme.shape.stroke(Color.dual(0xAD9563, 0x4C503D), style: StrokeStyle(lineWidth: 6, dash: [1.5, 5])))
                     .frame(width: cardWidth, height: cardHeight)
                 ZStack {
                     ForEach(trial.arrows.indices, id: \.self) { i in
                         let a = trial.arrows[i]
                         Image(systemName: "arrow.up")
                             .font(.system(size: cell * 0.7, weight: .heavy))
-                            .foregroundStyle(Theme.gradient(tint))
+                            .foregroundStyle(GameInfo.centerArrow.ink)
                             .rotationEffect(.degrees(a.direction.degrees))
                             .position(x: side / 2 + CGFloat(a.x) * cell, y: side / 2 + CGFloat(a.y) * cell)
                     }
@@ -148,7 +285,7 @@ struct CenterArrowView: View {
                 .frame(width: side, height: side)
                 // One shadow for the whole cluster, not one per arrow.
                 .compositingGroup()
-                .shadow(color: tint.deep.opacity(0.3), radius: 1.5, y: 1.5)
+                .shadow(color: GameInfo.centerArrow.tint.opacity(0.3), radius: 1.5, y: 1.5)
             }
             .frame(width: side, height: side)
             .offset(x: trial.offset.x * max(0, size.width - side) / 2,
