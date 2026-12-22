@@ -13,7 +13,7 @@ Planned for the next version. Follow it in the [1.4.0 milestone](https://github.
 - Localization in 46 languages besides English, with right-to-left layouts for Arabic, Hebrew and Urdu.
 - A round on an easier difficulty no longer lowers a game's saved level.
 - Colour blindness: with the iOS setting Differentiate Without Color on, every colour that decides an answer carries
-  its own small mark. Dot Burst decoys and Contrarian cues also differ by shape.
+  its own small mark. Misfit drops its shade-only rounds, and Dot Burst decoys and Contrarian cues also differ by shape.
 - VoiceOver: Contrarian now says where the plate sits when the rule asks for it.
 - Pair Heist shows the second card of a pair in colour before it settles.
 

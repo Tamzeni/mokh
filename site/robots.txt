@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://mokh-app.pages.dev/sitemap.xml

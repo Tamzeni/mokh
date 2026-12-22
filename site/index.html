@@ -4,7 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mokh - an offline brain-training game for iPhone and iPad</title>
-<meta name="description" content="Mokh is an offline iPhone and iPad game with 27 quick mini-games in six areas, adaptive levels and a personal rating. No account, no ads, no tracking.">
+<meta name="description" content="An offline game for iPhone and iPad: 27 quick mini-games, each in a world of its own, three difficulties, 47 languages and a personal rating. No account, no ads, no tracking.">
+<link rel="canonical" href="https://mokh-app.pages.dev/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mokh-app.pages.dev/">
+<meta property="og:title" content="Mokh - 27 quick games for your brain">
+<meta property="og:description" content="An offline game for iPhone and iPad: 27 quick mini-games, each in a world of its own, three difficulties, 47 languages and a personal rating. No account, no ads, no tracking.">
+<meta property="og:image" content="https://mokh-app.pages.dev/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Four Mokh screens side by side">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b0b12">
 <link rel="icon" href="/img/icon.png">
 <link rel="apple-touch-icon" href="/img/icon.png">
@@ -17,6 +27,8 @@
   <a class="brand" href="/"><img src="/img/icon.png" alt="" width="40" height="40">Mokh</a>
   <nav aria-label="Main">
     <ul>
+      <li><a href="/#games">Games</a></li>
+      <li><a href="/#story">Story</a></li>
       <li><a href="/privacy">Privacy</a></li>
       <li><a href="/support">Support</a></li>
     </ul>
@@ -24,43 +36,93 @@
 </header>
 
 <main id="main">
-  <h1>Quick puzzles, played offline.</h1>
-  <p class="lead">Mokh (Arabic for "brain") is a brain-training game for iPhone and iPad: 27 short mini-games across six areas, a level for each game that follows how you play, and a 0-1000 rating that compares you only with yourself. No account, no ads, no internet needed.</p>
-  <p class="pill">Coming to the App Store</p>
-
-  <h2>Screenshots</h2>
-  <ul class="shots">
-    <li><figure><img src="/img/home.jpg" width="480" height="1043" alt="Home screen with today's session card and carousels of games for each area"><figcaption>Home</figcaption></figure></li>
-    <li><figure><img src="/img/ricochet.jpg" width="480" height="1043" alt="Blind Bounce, a memory game, in the middle of a round"><figcaption>Blind Bounce</figcaption></figure></li>
-    <li><figure><img src="/img/pourOver.jpg" width="480" height="1043" alt="Fill Line, an attention game, in the middle of a round"><figcaption>Fill Line</figcaption></figure></li>
-    <li><figure><img src="/img/sumDrop.jpg" width="480" height="1043" alt="Free Fall, a math game, in the middle of a round"><figcaption>Free Fall</figcaption></figure></li>
-    <li><figure><img src="/img/scaleSense.jpg" width="480" height="1043" alt="Heavyweight, a problem-solving game, in the middle of a round"><figcaption>Heavyweight</figcaption></figure></li>
-    <li><figure><img src="/img/stats.jpg" width="480" height="1043" alt="Stats screen with an overall rating dial, trend chart and activity grid"><figcaption>Stats</figcaption></figure></li>
-  </ul>
+  <section class="hero">
+    <div>
+      <h1>27 quick games. 27 little worlds.</h1>
+      <p class="lead">Mokh (Arabic for "brain") is a light, fast brain-training game for iPhone and iPad. Pick a game, play a minute, and watch your own rating move. No account, no ads, no internet needed.</p>
+      <p>Built overnight by a developer who did not feel like paying $20 a month for brain games. So this one is free, and the code is open.</p>
+      <p class="pill">Coming to the App Store</p>
+    </div>
+    <div class="phones">
+    <img src="/img/home.webp" width="480" height="1044" alt="Home screen with the daily run, the difficulty picker and the games">
+    <img src="/img/pathEcho.webp" width="480" height="1044" alt="Light Trail, a memory game in a lantern-lit garden">
+    <img src="/img/stats.webp" width="480" height="1044" alt="Stats screen with the overall rating dial and the six areas">
+    </div>
+  </section>
 
   <h2>What you get</h2>
-  <ul class="features">
-    <li><strong>27 original mini-games</strong> in six areas, each a short, focused round.</li>
-    <li><strong>Adaptive levels 1-20.</strong> Three right answers in a row move you up, a miss moves you down, and each game remembers where you left off.</li>
-    <li><strong>Today's session.</strong> Three games from the areas you have played least, back to back.</li>
-    <li><strong>A 0-1000 rating</strong> per game, per area and overall, with trends over 7 days, 30 days or all time.</li>
-    <li><strong>Ranks, titles and badges</strong> to earn as you keep playing.</li>
-    <li><strong>Touch first.</strong> Swipe, drag and tap instead of hunting for buttons, with a short how-to before each new game.</li>
-    <li><strong>Fully offline.</strong> No account, no ads, no tracking, and your play history never leaves your device. Light and dark mode.</li>
+  <ul class="grid">
+    <li class="card"><h3>A world per game</h3><p>A print shop, a rock pool, an observatory, an icicle cave: every game has its own backdrop, icon and colours, in light and dark mode.</p></li>
+    <li class="card"><h3>Three difficulties</h3><p>Easy, Medium or Hard for every game at once. Rounds earn points, and Mokh suggests moving up when you are ready. You decide.</p></li>
+    <li class="card"><h3>Levels that follow you</h3><p>Three right in a row moves you up, a miss moves you down, and each game remembers your level.</p></li>
+    <li class="card"><h3>Stats you can touch</h3><p>Drag the rating trend, focus on one area, or open any day to see its rounds. You are only ever compared with yourself.</p></li>
+    <li class="card"><h3>47 languages</h3><p>From Arabic to Vietnamese, with right-to-left layouts for Arabic, Hebrew and Urdu.</p></li>
+    <li class="card"><h3>Made for more people</h3><p>Marks on colours when Differentiate Without Color is on, Reduce Motion, larger text outside the boards, and VoiceOver labels.</p></li>
+    <li class="card"><h3>The daily run</h3><p>Three rounds back to back, drawn from the areas you have played least. Start it with one tap and keep your day streak going.</p></li>
+    <li class="card"><h3>Ranks, titles and badges</h3><p>A rank for every game level, a player title that grows with you, and twelve badges to earn.</p></li>
+    <li class="card"><h3>iPhone and iPad</h3><p>Any orientation and any window size on iPad: boards grow to fill the screen and Stats becomes a two-column dashboard.</p></li>
+    <li class="card"><h3>Touch first</h3><p>Swipe, fling, drag and tap. A short how-to comes before each new game, and again from the pause menu.</p></li>
   </ul>
 
-  <h2>Six areas</h2>
-  <ul class="grid">
-    <li class="card"><h3>Speed</h3><p>Same Again, Bin Blitz, Dot Burst, Tile Dash, Signal Boss</p></li>
-    <li class="card"><h3>Memory</h3><p>Afterglow, Light Trail, Rewind, Pair Heist, Blind Bounce</p></li>
-    <li class="card"><h3>Attention</h3><p>Dead Centre, Misfit, Hair Trigger, Shell Game, Fill Line</p></li>
-    <li class="card"><h3>Flexibility</h3><p>Ink Trap, Switch Up, Rule Hunt, Contrarian</p></li>
-    <li class="card"><h3>Problem Solving</h3><p>Next in Line, Heavyweight, Flip Side, Missing Piece</p></li>
-    <li class="card"><h3>Math</h3><p>Free Fall, Face Off, Sign Here, Nail It</p></li>
+  <h2 id="games">The games</h2>
+  <h3 id="speed">Speed</h3>
+  <ul class="shots" tabindex="0" aria-label="Speed games">
+    <li><figure><img src="/img/twinCheck.webp" width="480" height="1044" loading="lazy" alt="Same Again in the middle of a round"><figcaption><strong>Same Again</strong>Same card as last time? Fling it.</figcaption></figure></li>
+    <li><figure><img src="/img/quickSort.webp" width="480" height="1044" loading="lazy" alt="Bin Blitz in the middle of a round"><figcaption><strong>Bin Blitz</strong>Fling every shape into the right bin.</figcaption></figure></li>
+    <li><figure><img src="/img/flashCount.webp" width="480" height="1044" loading="lazy" alt="Dot Burst in the middle of a round"><figcaption><strong>Dot Burst</strong>Catch the flash. Call the count.</figcaption></figure></li>
+    <li><figure><img src="/img/tapRush.webp" width="480" height="1044" loading="lazy" alt="Tile Dash in the middle of a round"><figcaption><strong>Tile Dash</strong>Hit every tile in order. Fast.</figcaption></figure></li>
+    <li><figure><img src="/img/crossroads.webp" width="480" height="1044" loading="lazy" alt="Signal Boss in the middle of a round"><figcaption><strong>Signal Boss</strong>Gate the pulses. No clashes, no backups.</figcaption></figure></li>
   </ul>
+  <h3 id="memory">Memory</h3>
+  <ul class="shots" tabindex="0" aria-label="Memory games">
+    <li><figure><img src="/img/gridRecall.webp" width="480" height="1044" loading="lazy" alt="Afterglow in the middle of a round"><figcaption><strong>Afterglow</strong>Tiles light up. Tap back every one.</figcaption></figure></li>
+    <li><figure><img src="/img/pathEcho.webp" width="480" height="1044" loading="lazy" alt="Light Trail in the middle of a round"><figcaption><strong>Light Trail</strong>Watch the trail, then trace it back.</figcaption></figure></li>
+    <li><figure><img src="/img/backTrack.webp" width="480" height="1044" loading="lazy" alt="Rewind in the middle of a round"><figcaption><strong>Rewind</strong>Match the symbol from N steps back.</figcaption></figure></li>
+    <li><figure><img src="/img/pairVault.webp" width="480" height="1044" loading="lazy" alt="Pair Heist in the middle of a round"><figcaption><strong>Pair Heist</strong>Crack the board, one pair at a time.</figcaption></figure></li>
+    <li><figure><img src="/img/ricochet.webp" width="480" height="1044" loading="lazy" alt="Blind Bounce in the middle of a round"><figcaption><strong>Blind Bounce</strong>Learn the walls. Call where the ball exits.</figcaption></figure></li>
+  </ul>
+  <h3 id="attention">Attention</h3>
+  <ul class="shots" tabindex="0" aria-label="Attention games">
+    <li><figure><img src="/img/centerArrow.webp" width="480" height="1044" loading="lazy" alt="Dead Centre in the middle of a round"><figcaption><strong>Dead Centre</strong>Swipe where the middle arrow points.</figcaption></figure></li>
+    <li><figure><img src="/img/oddOne.webp" width="480" height="1044" loading="lazy" alt="Misfit in the middle of a round"><figcaption><strong>Misfit</strong>Spot the one that does not fit.</figcaption></figure></li>
+    <li><figure><img src="/img/holdFire.webp" width="480" height="1044" loading="lazy" alt="Hair Trigger in the middle of a round"><figcaption><strong>Hair Trigger</strong>Tap fast. Hold fire on the exceptions.</figcaption></figure></li>
+    <li><figure><img src="/img/tracker.webp" width="480" height="1044" loading="lazy" alt="Shell Game in the middle of a round"><figcaption><strong>Shell Game</strong>Track the marked dots through the shuffle.</figcaption></figure></li>
+    <li><figure><img src="/img/pourOver.webp" width="480" height="1044" loading="lazy" alt="Fill Line in the middle of a round"><figcaption><strong>Fill Line</strong>Cut every charge right on the line.</figcaption></figure></li>
+  </ul>
+  <h3 id="flexibility">Flexibility</h3>
+  <ul class="shots" tabindex="0" aria-label="Flexibility games">
+    <li><figure><img src="/img/inkClash.webp" width="480" height="1044" loading="lazy" alt="Ink Trap in the middle of a round"><figcaption><strong>Ink Trap</strong>Ink or word? Do not take the bait.</figcaption></figure></li>
+    <li><figure><img src="/img/ruleFlip.webp" width="480" height="1044" loading="lazy" alt="Switch Up in the middle of a round"><figcaption><strong>Switch Up</strong>Same number, new question. Yes or no?</figcaption></figure></li>
+    <li><figure><img src="/img/shapeShift.webp" width="480" height="1044" loading="lazy" alt="Rule Hunt in the middle of a round"><figcaption><strong>Rule Hunt</strong>Crack the hidden rule. Then crack it again.</figcaption></figure></li>
+    <li><figure><img src="/img/oppositeDay.webp" width="480" height="1044" loading="lazy" alt="Contrarian in the middle of a round"><figcaption><strong>Contrarian</strong>Follow the arrow, or swipe against it.</figcaption></figure></li>
+  </ul>
+  <h3 id="problem">Problem Solving</h3>
+  <ul class="shots" tabindex="0" aria-label="Problem Solving games">
+    <li><figure><img src="/img/sequenceLab.webp" width="480" height="1044" loading="lazy" alt="Next in Line in the middle of a round"><figcaption><strong>Next in Line</strong>Spot the rule, pick the next number.</figcaption></figure></li>
+    <li><figure><img src="/img/scaleSense.webp" width="480" height="1044" loading="lazy" alt="Heavyweight in the middle of a round"><figcaption><strong>Heavyweight</strong>Read the scales. Call heaviest or lightest.</figcaption></figure></li>
+    <li><figure><img src="/img/spinMatch.webp" width="480" height="1044" loading="lazy" alt="Flip Side in the middle of a round"><figcaption><strong>Flip Side</strong>Just turned, or turned and mirrored?</figcaption></figure></li>
+    <li><figure><img src="/img/patternGrid.webp" width="480" height="1044" loading="lazy" alt="Missing Piece in the middle of a round"><figcaption><strong>Missing Piece</strong>Find the piece that completes the grid.</figcaption></figure></li>
+  </ul>
+  <h3 id="math">Math</h3>
+  <ul class="shots" tabindex="0" aria-label="Math games">
+    <li><figure><img src="/img/sumDrop.webp" width="480" height="1044" loading="lazy" alt="Free Fall in the middle of a round"><figcaption><strong>Free Fall</strong>Solve the sums before they hit the floor.</figcaption></figure></li>
+    <li><figure><img src="/img/greaterSide.webp" width="480" height="1044" loading="lazy" alt="Face Off in the middle of a round"><figcaption><strong>Face Off</strong>Size up both sides. Tap the bigger one.</figcaption></figure></li>
+    <li><figure><img src="/img/missingSign.webp" width="480" height="1044" loading="lazy" alt="Sign Here in the middle of a round"><figcaption><strong>Sign Here</strong>Drop in the sign that makes it true.</figcaption></figure></li>
+    <li><figure><img src="/img/targetTotal.webp" width="480" height="1044" loading="lazy" alt="Nail It in the middle of a round"><figcaption><strong>Nail It</strong>Pick tiles that hit the target exactly.</figcaption></figure></li>
+  </ul>
+
+  <h2 id="story">Built overnight</h2>
+  <p>Brain games kept asking for about $20 a month. Instead of subscribing, the developer sat down one night in December and made a new set: original games, art and names, with nothing to pay and nobody watching. The first commit landed at 3:07 in the morning, and version 1.0 with all 27 games was out by 10:18.</p>
+  <ol class="timeline">
+    <li><strong>1.0</strong> 27 games in six areas, adaptive levels and a rating.</li>
+    <li><strong>1.1</strong> Confetti and shine for the good rounds.</li>
+    <li><strong>1.2</strong> A new look for Home and Stats, ranks, badges and a six-colour brain for an icon.</li>
+    <li><strong>1.3</strong> iPad, in any orientation and window size.</li>
+    <li><strong>1.4</strong> A world for every game, three difficulties, stats you can touch, 47 languages and marks for colour-blind players.</li>
+  </ol>
 
   <h2>Open and private</h2>
-  <p>Mokh is a game, made for fun and practice. It collects no data at all: read the <a href="/privacy">privacy policy</a>. Questions or a bug to report? See <a href="/support">support</a>. The source code is on <a href="https://github.com/Tamzeni/mokh">GitHub</a>.</p>
+  <p>Mokh is a game, made for fun and practice. It works fully offline and collects no data at all: read the <a href="/privacy">privacy policy</a>. Questions or a bug to report? See <a href="/support">support</a>. The source code is on <a href="https://github.com/Tamzeni/mokh">GitHub</a>.</p>
 </main>
 
 <footer class="site">

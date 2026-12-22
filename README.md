@@ -3,7 +3,8 @@
 [![Tests](https://github.com/Tamzeni/mokh/actions/workflows/tests.yml/badge.svg)](https://github.com/Tamzeni/mokh/actions/workflows/tests.yml)
 
 **Mokh** (Arabic for "brain") is an offline brain-training app for iPhone and iPad: 27 original mini-games across
-six skill areas, an adaptive level per game and a 0-1000 rating that tracks how you are doing.
+six skill areas, each game in a world of its own, with an adaptive level per game and a 0-1000 rating that
+tracks how you are doing. In English and 46 more languages.
 
 No account, no network, no ads. Everything stays on the device.
 
@@ -29,20 +30,22 @@ No account, no network, no ads. Everything stays on the device.
 - **27 games, six areas** - speed, memory, attention, flexibility, problem solving and math.
 - **Adaptive difficulty** - three right answers in a row raise the level, one miss lowers it (levels 1-20).
   Each game remembers your level between rounds.
+- **Three difficulties** - Easy, Medium and Hard set the range of levels for every game. Rounds earn points, and
+  Mokh suggests moving up when you have enough. It never switches by itself.
+- **A world per game** - every game has its own backdrop, icon and colours, drawn in code, in light and dark mode.
 - **Today's session** - three games picked from the areas you played least, played back to back.
 - **Stats** - a rating per game, per area and overall, compared only against your own history: change over
-  7 days, 30 days or all time, a trend chart, an activity grid and plain-language insights.
+  7 days, 30 days or all time, an activity grid and plain-language insights. Drag the trend to read any day,
+  tap an area to focus the page on it, open a day to see its rounds.
 - **Touch first** - swipes, drags and taps rather than rows of buttons.
+- **47 languages** - with right-to-left layouts for Arabic, Hebrew and Urdu. Boards, arrows and sums never mirror.
+  The translations have not had a native review yet: [corrections are welcome](https://github.com/Tamzeni/mokh/issues/41).
+- **Accessibility** - marks on every colour that decides an answer (iOS setting Differentiate Without Color),
+  Reduce Motion, larger text on every screen outside the boards, and VoiceOver labels.
 - **How to play** - a short intro before each game's first round, and again from the pause menu.
 - **Fully offline** - SwiftUI and SwiftData, light and dark mode, iPhone (portrait) and iPad (any orientation or window size: grids on Home, a two-column Stats dashboard, boards that scale to fill the screen). Two small MIT-licensed
   Swift packages add particle and shine effects: [Vortex](https://github.com/twostraws/Vortex) and
   [Pow](https://github.com/EmergeTools/Pow).
-
-## Coming next
-
-Version 1.4.0 is in progress: three difficulties, a visual world for every game, interactive stats and
-localization in 46 more languages. See the [changelog](CHANGELOG.md) for the details and the
-[1.4.0 milestone](https://github.com/Tamzeni/mokh/milestone/1) for progress.
 
 ## Games
 
@@ -100,6 +103,7 @@ Debug builds only:
 - `-roundSeconds <n>` - round length.
 - `-demoData` - an in-memory store filled with a month of made-up rounds.
 - `-statsTab` - open on the Stats tab.
+- `-colorMarks` - show the colour marks as if Differentiate Without Color were on.
 
 `shots.sh <dir> [level]` screenshots every game mid-round in the booted simulator.
 
