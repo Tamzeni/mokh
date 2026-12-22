@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let spinMatch = GameInfo(
         id: "spinMatch",
-        name: "Flip Side",
+        name: String(localized: "Flip Side"),
         area: .problem,
-        tagline: "Just turned, or turned and mirrored?",
+        tagline: String(localized: "Just turned, or turned and mirrored?"),
         symbol: "rotate.right.fill",
         howTo: [
-            HowToStep(symbol: "square.grid.2x2.fill", title: "Two block shapes",
-                      text: "The right shape is the left one turned around. Sometimes it was also flipped, like a mirror image."),
-            HowToStep(symbol: "rotate.right.fill", title: "Turn it in your head",
-                      text: "Tap Same if turning alone gets you the left shape. Tap Mirrored if it was flipped too."),
-            HowToStep(symbol: "plus.square.on.square", title: "Bigger and tilted",
-                      text: "Later: more blocks, turned by any angle."),
+            HowToStep(symbol: "square.grid.2x2.fill", title: String(localized: "Two block shapes"),
+                      text: String(localized: "The right shape is the left one turned around. Sometimes it was also flipped, like a mirror image.")),
+            HowToStep(symbol: "rotate.right.fill", title: String(localized: "Turn it in your head"),
+                      text: String(localized: "Tap Same if turning alone gets you the left shape. Tap Mirrored if it was flipped too.")),
+            HowToStep(symbol: "plus.square.on.square", title: String(localized: "Bigger and tilted"),
+                      text: String(localized: "Later: more blocks, turned by any angle.")),
         ],
         // ~24 answers at ~2.5 s, 3 per level from 1 to 8: (1+...+8) x 3 = 108 level-points x 15 = 1620
         refScore: 1600,

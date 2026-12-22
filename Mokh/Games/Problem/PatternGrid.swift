@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let patternGrid = GameInfo(
         id: "patternGrid",
-        name: "Missing Piece",
+        name: String(localized: "Missing Piece"),
         area: .problem,
-        tagline: "Find the piece that completes the grid.",
+        tagline: String(localized: "Find the piece that completes the grid."),
         symbol: "square.grid.3x3.square",
         howTo: [
-            HowToStep(symbol: "square.grid.3x3.fill", title: "Study the grid",
-                      text: "Each figure has a shape, a colour, a number of copies and a size. Each of these follows a rule across the rows and columns."),
-            HowToStep(symbol: "questionmark.square.fill", title: "Fill the gap",
-                      text: "Tap the option that belongs in the empty bottom-right square."),
-            HowToStep(symbol: "lightbulb.fill", title: "Know the rules",
-                      text: "A feature can hold steady along a row, hold steady down a column, or show each of its three looks once in every row."),
+            HowToStep(symbol: "square.grid.3x3.fill", title: String(localized: "Study the grid"),
+                      text: String(localized: "Each figure has a shape, a colour, a number of copies and a size. Each of these follows a rule across the rows and columns.")),
+            HowToStep(symbol: "questionmark.square.fill", title: String(localized: "Fill the gap"),
+                      text: String(localized: "Tap the option that belongs in the empty bottom-right square.")),
+            HowToStep(symbol: "lightbulb.fill", title: String(localized: "Know the rules"),
+                      text: String(localized: "A feature can hold steady along a row, hold steady down a column, or show each of its three looks once in every row.")),
         ],
         // ~16 puzzles: 9 at ~3 s (L1-3) + 6 at ~4.5 s (L4-5) + 1 at L6 = 58.5 s; (3 x (1+...+5) + 6) x 40 = 2040
         refScore: 2000,

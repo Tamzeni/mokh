@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let targetTotal = GameInfo(
         id: "targetTotal",
-        name: "Nail It",
+        name: String(localized: "Nail It"),
         area: .math,
-        tagline: "Pick tiles that hit the target exactly.",
+        tagline: String(localized: "Pick tiles that hit the target exactly."),
         symbol: "target",
         howTo: [
-            HowToStep(symbol: "target", title: "Hit the target",
-                      text: "Tap number tiles, or drag across them in one stroke, to hit the target exactly. Your running total follows your finger."),
-            HowToStep(symbol: "hand.draw.fill", title: "Change your mind",
-                      text: "Tap a picked tile again to drop it, or slide back one tile to undo the last pick. Overshoot and your picks clear, costing a miss."),
-            HowToStep(symbol: "square.grid.3x3.fill", title: "Bigger boards",
-                      text: "Later targets need three tiles or more, the board grows to 5 × 5, and negative tiles appear. Grab those first."),
+            HowToStep(symbol: "target", title: String(localized: "Hit the target"),
+                      text: String(localized: "Tap number tiles, or drag across them in one stroke, to hit the target exactly. Your running total follows your finger.")),
+            HowToStep(symbol: "hand.draw.fill", title: String(localized: "Change your mind"),
+                      text: String(localized: "Tap a picked tile again to drop it, or slide back one tile to undo the last pick. Overshoot and your picks clear, costing a miss.")),
+            HowToStep(symbol: "square.grid.3x3.fill", title: String(localized: "Bigger boards"),
+                      text: String(localized: "Later targets need three tiles or more, the board grows to 5 × 5, and negative tiles appear. Grab those first.")),
         ],
         // ~18 two-tile targets: 9 at ~2.5 s (L1-3) + 9 at ~3.5 s (L4-6) = 54 s, the first L7 three-tile target (~7 s) misses the bell: 20 x 2 x 3 x (1+...+6) = 2520
         refScore: 2500,

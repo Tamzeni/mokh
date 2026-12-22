@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let tracker = GameInfo(
         id: "tracker",
-        name: "Shell Game",
+        name: String(localized: "Shell Game"),
         area: .attention,
-        tagline: "Track the marked dots through the shuffle.",
+        tagline: String(localized: "Track the marked dots through the shuffle."),
         symbol: "point.3.connected.trianglepath.dotted",
         howTo: [
-            HowToStep(symbol: "circle.circle.fill", title: "Mark the targets",
-                      text: "Some dots light up for a moment. Those are yours."),
-            HowToStep(symbol: "scope", title: "Follow them",
-                      text: "Every dot turns the same and the shuffle starts. Keep your eyes on yours."),
-            HowToStep(symbol: "hand.tap.fill", title: "Find them again",
-                      text: "When the dots stop, tap every target. One wrong tap ends the round. Later: more targets, more dots, more speed."),
+            HowToStep(symbol: "circle.circle.fill", title: String(localized: "Mark the targets"),
+                      text: String(localized: "Some dots light up for a moment. Those are yours.")),
+            HowToStep(symbol: "scope", title: String(localized: "Follow them"),
+                      text: String(localized: "Every dot turns the same and the shuffle starts. Keep your eyes on yours.")),
+            HowToStep(symbol: "hand.tap.fill", title: String(localized: "Find them again"),
+                      text: String(localized: "When the dots stop, tap every target. One wrong tap ends the round. Later: more targets, more dots, more speed.")),
         ],
         refScore: 1400, // ~9 trials of ~6.5 s, all correct at levels 1,1,1,2,2,2,3,3,3 (sum 18), k = 2: 18 x 40 x 2
         makeView: { AnyView(TrackerView(session: $0)) }

@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let greaterSide = GameInfo(
         id: "greaterSide",
-        name: "Face Off",
+        name: String(localized: "Face Off"),
         area: .math,
-        tagline: "Size up both sides. Tap the bigger one.",
+        tagline: String(localized: "Size up both sides. Tap the bigger one."),
         symbol: "greaterthan.circle.fill",
         howTo: [
-            HowToStep(symbol: "greaterthan.circle.fill", title: "Pick the bigger one",
-                      text: "Two sides square up. Work out each one and tap the side worth more."),
-            HowToStep(symbol: "equal.circle.fill", title: "Sometimes equal",
-                      text: "From the middle levels an Equal button appears. Tap it when it is a tie."),
-            HowToStep(symbol: "percent", title: "It gets trickier",
-                      text: "Plain numbers turn into sums, products, mixed sums like 3 + 4 × 2, then fractions and percentages."),
+            HowToStep(symbol: "greaterthan.circle.fill", title: String(localized: "Pick the bigger one"),
+                      text: String(localized: "Two sides square up. Work out each one and tap the side worth more.")),
+            HowToStep(symbol: "equal.circle.fill", title: String(localized: "Sometimes equal"),
+                      text: String(localized: "From the middle levels an Equal button appears. Tap it when it is a tie.")),
+            HowToStep(symbol: "percent", title: String(localized: "It gets trickier"),
+                      text: String(localized: "Plain numbers turn into sums, products, mixed sums like 3 + 4 × 2, then fractions and percentages.")),
         ],
         // ~33 correct at ~1.8 s each: levels 1-11 three each = 10 x 3 x 66 = 1980
         refScore: 2000,

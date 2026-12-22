@@ -5,17 +5,17 @@ import SwiftUI
 extension GameInfo {
     static let pathEcho = GameInfo(
         id: "pathEcho",
-        name: "Light Trail",
+        name: String(localized: "Light Trail"),
         area: .memory,
-        tagline: "Watch the trail, then trace it back.",
+        tagline: String(localized: "Watch the trail, then trace it back."),
         symbol: "circle.grid.3x3.fill",
         howTo: [
-            HowToStep(symbol: "eye.fill", title: "Watch the trail",
-                      text: "Dots light up one by one. Remember the order."),
-            HowToStep(symbol: "hand.draw.fill", title: "Retrace it",
-                      text: "Trace the trail in one stroke from the first dot, or tap the dots in order. One wrong dot ends the try."),
-            HowToStep(symbol: "speedometer", title: "Longer and faster",
-                      text: "Each level can add a step, and later levels play the trail faster."),
+            HowToStep(symbol: "eye.fill", title: String(localized: "Watch the trail"),
+                      text: String(localized: "Dots light up one by one. Remember the order.")),
+            HowToStep(symbol: "hand.draw.fill", title: String(localized: "Retrace it"),
+                      text: String(localized: "Trace the trail in one stroke from the first dot, or tap the dots in order. One wrong dot ends the try.")),
+            HowToStep(symbol: "speedometer", title: String(localized: "Longer and faster"),
+                      text: String(localized: "Each level can add a step, and later levels play the trail faster.")),
         ],
         // ~12 trials of ~5 s, 3 per level L1-L4 at 5*L*len: 3*(15+30+60+80) = 555
         refScore: 550,
