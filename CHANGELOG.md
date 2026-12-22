@@ -1,10 +1,22 @@
 # Changelog
 
-Versions follow [semantic versioning](https://semver.org).
+Versions follow [semantic versioning](https://semver.org). Every new TestFlight build gets a new version number.
+
+## 1.4.1 - 2026-12-22
+
+On TestFlight. It goes to the App Store, with everything in 1.4.0, after 1.3.0 is approved.
+
+- Easier to tell games apart: nine games moved to a clearer colour of their own.
+- Ink Trap shows its words on a dark sheet, so yellow and orange can be read in light mode.
+- Blind Bounce starts with more walls and asks for two bounces from level 2.
+- Ratings for Free Fall and Blind Bounce are measured against a recalculated typical round.
+- Fill Line's brackets no longer hint at the moment to release. Nail It keeps its running total clear of the tiles.
+- Stats cards arrive one after another, and a game's page grows out of its tile.
+- Bin Blitz: the belt reaches both edges on a landscape iPad.
 
 ## 1.4.0 - 2026-12-22
 
-On TestFlight. It goes to the App Store after 1.3.0 is approved.
+TestFlight only.
 
 - Three difficulties for every game: Easy, Medium and Hard. Rounds still adapt, inside the band you choose.
 - Points for every round, and a suggestion to move up a difficulty that you can accept or turn down.
@@ -16,13 +28,6 @@ On TestFlight. It goes to the App Store after 1.3.0 is approved.
   its own small mark. Misfit drops its shade-only rounds, and Dot Burst decoys and Contrarian cues also differ by shape.
 - VoiceOver: Contrarian now says where the plate sits when the rule asks for it.
 - Pair Heist shows the second card of a pair in colour before it settles.
-- Easier to tell games apart: nine games moved to a clearer colour of their own.
-- Ink Trap shows its words on a dark sheet, so yellow and orange can be read in light mode.
-- Blind Bounce starts with more walls and asks for two bounces from level 2.
-- Ratings for Free Fall and Blind Bounce are measured against a recalculated typical round.
-- Fill Line's brackets no longer hint at the moment to release. Nail It keeps its running total clear of the tiles.
-- Stats cards arrive one after another, and a game's page grows out of its tile.
-- Bin Blitz: the belt reaches both edges on a landscape iPad.
 
 ## 1.3.0 - 2026-12-21
 

@@ -88,7 +88,9 @@ words already in the recommended name and subtitle are left out, as
 No other app or company names. Every keyword is longer than two characters.
 If you pick a different name or subtitle, swap words from it out of this list and back in here.
 
-## What's new in version 1.4.0 (4000 max)
+## What's new in version 1.4.1 (4000 max)
+
+Covers 1.4.0 as well, which was on TestFlight only.
 
 ```
 - Three difficulties for every game: Easy, Medium and Hard, with points toward the next one.
