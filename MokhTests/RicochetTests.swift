@@ -57,13 +57,13 @@ struct RicochetTests {
 
     @Test func trialsAreValidAndMatchAnIndependentSimulation() {
         var rng = SeededRNG(seed: 21)
-        for level in [1, 5, 10, 20] {
+        for level in [1, 2, 3, 5, 8, 10, 20] {
             for _ in 0..<300 { check(RicochetLogic.trial(level: level, using: &rng), level: level) }
             check(RicochetLogic.fallback(level: level, using: &rng), level: level)
         }
         #expect(RicochetLogic.minHits(level: 1) == 1)
-        #expect(RicochetLogic.minHits(level: 4) == 2)
-        #expect(RicochetLogic.minHits(level: 9) == 3)
+        #expect(RicochetLogic.minHits(level: 2) == 2)
+        #expect(RicochetLogic.minHits(level: 8) == 3)
         #expect(RicochetLogic.memorise(level: 20) < RicochetLogic.memorise(level: 1))
         #expect(!RicochetLogic.showsEntryEarly(level: 10))
     }
