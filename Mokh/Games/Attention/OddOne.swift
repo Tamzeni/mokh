@@ -212,9 +212,10 @@ struct OddOneLogic {
         Color(hue: hue - hue.rounded(.down), saturation: 0.72, brightness: 0.86)
     }
 
-    static func make<R: RandomNumberGenerator>(level: Int, using rng: inout R) -> Trial {
+    static func make<R: RandomNumberGenerator>(level: Int, colorSafe: Bool = false, using rng: inout R) -> Trial {
         let n = count(level: level)
-        let kind = kind(level: level)
+        // Without colour vision a shade cannot be the only difference: those rounds turn into rotation rounds.
+        let normal = Self.kind(level: level), kind = colorSafe && normal == .color ? Kind.rotation : normal
         let hue = hues.randomElement(using: &rng)!
         let sign: Double = Bool.random(using: &rng) ? 1 : -1
         var items: [Item]
@@ -237,7 +238,8 @@ struct OddOneLogic {
             odd.hue += sign * hueShift(level: level)
         case .conjunction:
             let s = Array(plain).shuffled(using: &rng)
-            let h = hues.shuffled(using: &rng)
+            // Blue against yellow stays readable with every common kind of colour blindness.
+            let h = (colorSafe ? [0.58, 0.13] : hues).shuffled(using: &rng)
             odd = Item(shape: s[0], rotation: 0, hue: h[0])
             let sameShape = Item(shape: s[0], rotation: 0, hue: h[1])
             let sameHue = Item(shape: s[1], rotation: 0, hue: h[0])
@@ -389,7 +391,7 @@ struct OddOneView: View {
             return
         }
         guard trial == nil, await session.sleep(0.12) else { return }
-        let t = OddOneLogic.make(level: session.level, using: &rng)
+        let t = OddOneLogic.make(level: session.level, colorSafe: Theme.colorSafe, using: &rng)
         withAnimation(Theme.motion(.snappy(duration: 0.15))) {
             trial = t
             shown += 1

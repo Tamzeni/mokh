@@ -66,6 +66,17 @@ struct OddOneTests {
         #expect(OddOneLogic.count(level: 1) == 6)
         #expect(OddOneLogic.count(level: 20) == 40)
     }
+
+    @Test func colorSafeRoundsNeverHangOnAShade() {
+        var rng = SeededRNG(seed: 22)
+        for level in levels {
+            for _ in 0..<50 {
+                let t = OddOneLogic.make(level: level, colorSafe: true, using: &rng)
+                #expect(t.kind != .color)
+                if t.kind == .conjunction { #expect(Set(t.items.map(\.hue)) == [0.58, 0.13]) }
+            }
+        }
+    }
 }
 
 struct HoldFireTests {

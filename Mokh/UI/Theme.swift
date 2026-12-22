@@ -88,6 +88,9 @@ extension Theme {
     /// The system Reduce Motion setting, read at call time so game code outside a view body can use it.
     @MainActor static var reduceMotion: Bool { UIAccessibility.isReduceMotionEnabled }
 
+    /// The system Differentiate Without Color setting: no answer may then hang on a colour alone.
+    @MainActor static var colorSafe: Bool { UIAccessibility.shouldDifferentiateWithoutColor || Launch.colorMarks }
+
     /// A decorative animation, or nil under Reduce Motion so the change lands at once.
     /// Never wrap motion the player has to follow (a falling block, a rolling ball, a moving target).
     @MainActor static func motion(_ animation: Animation) -> Animation? {
