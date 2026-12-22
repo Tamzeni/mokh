@@ -1,0 +1,40 @@
+# Secrets come from the gitleaks defaults; the rules below catch personal details.
+title = "mokh"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "email-address"
+description = "An email address other than the public support one"
+regex = '''[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}'''
+keywords = ["@"]
+[[rules.allowlists]]
+regexTarget = "match"
+regexes = [
+  '''^monder@tamzeni\.com$''',
+  '''@users\.noreply\.github\.com$''',
+  '''^(noreply|git)@github\.com$''',
+  '''@example\.(com|org)$''',
+  '''@[23]x\.(png|jpg|jpeg|webp)$''',
+]
+
+[[rules]]
+id = "home-folder"
+description = "A path inside somebody's home folder"
+regex = '''/(?:Users|home)/[A-Za-z][A-Za-z0-9._-]+'''
+[[rules.allowlists]]
+regexTarget = "match"
+regexes = ['''^/Users/(runner|Shared)$''', '''^/home/runner$''']
+
+[[rules]]
+id = "phone-number"
+description = "A phone number with a country code"
+regex = '''(?:^|[^\w+.])(\+[1-9]\d{0,2}[ .()-]{0,2}\d(?:[ .()-]{0,2}\d){6,12})(?:$|\D)'''
+secretGroup = 1
+
+[[rules]]
+id = "apple-account-id"
+description = "An Apple team, key or issuer ID"
+regex = '''(?i)(?:DEVELOPMENT_TEAM|TEAM_?ID|KEY_?ID|ISSUER(?:_?ID)?)["']?\s*[=:]\s*["']?([A-Z0-9]{10}|[0-9a-f]{8}-[0-9a-f-]{27})\b'''
+secretGroup = 1

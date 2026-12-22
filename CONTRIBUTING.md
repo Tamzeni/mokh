@@ -20,3 +20,16 @@ Thanks for taking an interest. Bug reports, fixes and new game ideas are welcome
 Security problems: see [SECURITY.md](SECURITY.md), not the issue tracker.
 
 By contributing you agree that your contribution is licensed under the MIT License, see [LICENSE](LICENSE).
+
+## Leak scan
+
+Every commit is scanned for secrets and personal details (emails, phone numbers, home folder paths, Apple account
+IDs, key files). Turn the same check on locally, so a leak is stopped before it is committed:
+
+```sh
+brew install gitleaks
+git config core.hooksPath .githooks
+```
+
+The rules are in `.gitleaks.toml`. Words that may not even be named here go in `~/.config/mokh/private-terms.txt`,
+one per line, on your own machine.
