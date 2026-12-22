@@ -38,6 +38,12 @@ No account, no network, no ads. Everything stays on the device.
   Swift packages add particle and shine effects: [Vortex](https://github.com/twostraws/Vortex) and
   [Pow](https://github.com/EmergeTools/Pow).
 
+## Coming next
+
+Version 1.4.0 is in progress: three difficulties, a visual world for every game, interactive stats and
+localization in 46 more languages. See the [changelog](CHANGELOG.md) for the details and the
+[1.4.0 milestone](https://github.com/Tamzeni/mokh/milestone/1) for progress.
+
 ## Games
 
 | Area | Games |

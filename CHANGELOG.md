@@ -2,6 +2,17 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased (1.4.0, in progress)
+
+Planned for the next version. Follow it in the [1.4.0 milestone](https://github.com/Tamzeni/mokh/milestone/1).
+
+- Three difficulties for every game: Easy, Medium and Hard. Rounds still adapt, inside the band you choose.
+- Points for every round, and a suggestion to move up a difficulty that you can accept or turn down.
+- A visual world of its own for each of the 27 games: original backdrop, icon and colours. Rules unchanged.
+- Interactive stats: drag the rating trend, focus the page on one area, open any day to see its rounds.
+- Localization in 46 languages besides English, with right-to-left layouts for Arabic, Hebrew and Urdu.
+- A round on an easier difficulty no longer lowers a game's saved level.
+
 ## 1.3.0 - 2026-12-21
 
 - iPad support, in any orientation and window size: Home shows a grid of game cards per area, Stats becomes a
