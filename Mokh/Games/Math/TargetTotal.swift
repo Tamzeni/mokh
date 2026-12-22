@@ -19,8 +19,140 @@ extension GameInfo {
         ],
         // ~18 two-tile targets: 9 at ~2.5 s (L1-3) + 9 at ~3.5 s (L4-6) = 54 s, the first L7 three-tile target (~7 s) misses the bell: 20 x 2 x 3 x (1+...+6) = 2520
         refScore: 2500,
-        makeView: { AnyView(TargetTotalView(session: $0)) }
+        makeView: { AnyView(TargetTotalView(session: $0)) },
+        art: GameArt(tint: Color(rgb: 0x643F26), ink: .dual(0x5F3320, 0xF3C79C),
+                     backdrop: { ArcheryBackdrop() }, icon: { ArcheryIcon() })
     )
+}
+
+// MARK: - World: an archery range at sunset
+
+/// A mown range between two treelines: a wall of straw bales with a painted cloth face, wind pennants, a tub of spare arrows.
+/// Sunset by sky colour only. No line ever crosses or touches a painted face, so none of them reads as a gun sight.
+private struct ArcheryBackdrop: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        LinearGradient(colors: [tone(0xEADFEE, 0x1A1624), tone(0xFBE6D6, 0x33212D), tone(0xF8D3A4, 0x5E3630)],
+                       startPoint: .top, endPoint: .bottom)
+            .overlay { Canvas { ctx, size in draw(ctx, size) } }
+    }
+
+    private func tone(_ light: UInt32, _ dark: UInt32) -> Color { Color(rgb: scheme == .dark ? dark : light) }
+
+    private func draw(_ ctx: GraphicsContext, _ size: CGSize) {
+        let w = size.width, h = size.height, u = min(w, h)
+        let field: CGFloat = h - 0.27 * u
+        let straw = tone(0xEBC878, 0x7D6034), shade = tone(0xD2A755, 0x5F4726), twine = tone(0xAD7F3C, 0x3E2D1A)
+        let wood = tone(0xA9795A, 0x2E1D18), cloth = tone(0xFFF7E8, 0xB79C7E), paint = tone(0xB67A5C, 0x5A3426)
+        func box(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat, _ corner: CGFloat, _ color: Color) {
+            let rect = CGRect(x: x, y: y, width: width * u, height: height * u)
+            ctx.fill(Path(roundedRect: rect, cornerRadius: corner * u), with: .color(color))
+        }
+        func disc(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ color: Color) {
+            ctx.fill(Path(ellipseIn: CGRect(x: x - r * u, y: y - r * u, width: 2 * r * u, height: 2 * r * u)), with: .color(color))
+        }
+
+        // Long flat clouds, kept to the sides.
+        let clouds: [(x: CGFloat, y: CGFloat, len: CGFloat)] = [(-0.08 * u, 0.5, 0.36), (0.1 * u, 0.55, 0.3), (w - 0.34 * u, 0.53, 0.42), (w - 0.2 * u, 0.59, 0.3)]
+        for c in clouds { box(c.x, h - c.y * u, c.len, 0.018, 0.009, tone(0xF7D3C0, 0x573440)) }
+
+        // Treeline: low in the middle, taller towards both sides.
+        var trees = Path(CGRect(x: 0, y: field - 0.03 * u, width: w, height: 0.05 * u))
+        let crowns: [(x: CGFloat, r: CGFloat)] = [(0, 0.1), (0.13, 0.075), (0.24, 0.055), (0.34, 0.04), (0.43, 0.03)]
+        for c in crowns {
+            for x in [c.x * w, w - c.x * w] {
+                trees.addEllipse(in: CGRect(x: x - 1.2 * c.r * u, y: field - 0.02 * u - c.r * u, width: 2.4 * c.r * u, height: 2 * c.r * u))
+            }
+        }
+        ctx.fill(trees, with: .color(tone(0xDDB0A0, 0x3A2529)))
+
+        // The field, mown in lanes that run away from the shooting line.
+        ctx.fill(Path(CGRect(x: 0, y: field, width: w, height: h - field)), with: .color(tone(0xDDCB93, 0x3B3626)))
+        for lane in stride(from: CGFloat(-5), through: 5, by: 2) {
+            var strip = Path()
+            strip.addLines([CGPoint(x: w / 2 + (lane - 0.5) * 0.07 * w, y: field), CGPoint(x: w / 2 + (lane + 0.5) * 0.07 * w, y: field),
+                            CGPoint(x: w / 2 + (lane + 0.5) * 0.2 * w, y: h), CGPoint(x: w / 2 + (lane - 0.5) * 0.2 * w, y: h)])
+            ctx.fill(strip, with: .color(tone(0xD3BF83, 0x443E2B)))
+        }
+
+        // A wind pennant. Both stream the same way.
+        func pennant(_ x: CGFloat, _ foot: CGFloat, _ tall: CGFloat, _ color: Color) {
+            let top: CGFloat = h - (foot + tall) * u
+            box(x - 0.005 * u, top, 0.01, tall, 0.005, wood)
+            var flag = Path()
+            flag.move(to: CGPoint(x: x, y: top + 0.01 * u))
+            flag.addQuadCurve(to: CGPoint(x: x + 0.17 * u, y: top + 0.055 * u), control: CGPoint(x: x + 0.08 * u, y: top - 0.005 * u))
+            flag.addQuadCurve(to: CGPoint(x: x, y: top + 0.075 * u), control: CGPoint(x: x + 0.09 * u, y: top + 0.045 * u))
+            ctx.fill(flag, with: .color(color))
+        }
+        // One bale, tied near both ends; `x`, `y` is its top left corner.
+        func bale(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat) {
+            box(x, y, width, height, 0.014, shade)
+            box(x, y, width, 0.8 * height, 0.014, straw)
+            for t in [CGFloat(0.12), 0.88] { box(x + (t * width - 0.004) * u, y, 0.008, height, 0, twine) }
+        }
+
+        // A far butt, then the near wall on the right with its painted face.
+        bale(0.44 * w, field - 0.015 * u, 0.075, 0.045)
+        pennant(w - 0.45 * u, 0.2, 0.25, tone(0xE79A78, 0x8A4B3C))
+        for row in 0..<3 {
+            bale(w - (row == 1 ? 0.39 : 0.37) * u, h - (0.15 + 0.095 * CGFloat(row)) * u, 0.33, 0.092)
+        }
+        for (r, color) in [(0.108, wood), (0.102, cloth), (0.074, paint), (0.046, cloth), (0.02, paint)] as [(CGFloat, Color)] {
+            disc(w - 0.215 * u, h - 0.2 * u, r, color)
+        }
+
+        // Left: a pennant, a two-step stack and a tub of arrows, points down.
+        pennant(0.06 * u, 0.14, 0.31, tone(0xD98A6C, 0x96523F))
+        bale(-0.03 * u, h - 0.225 * u, 0.2, 0.088)
+        bale(-0.06 * u, h - 0.135 * u, 0.34, 0.092)
+        let arrows: [(x: CGFloat, top: CGFloat, lean: CGFloat)] = [(0.31, 0.27, -0.02), (0.335, 0.3, 0), (0.36, 0.26, 0.02)]
+        for a in arrows {
+            let nock = CGPoint(x: (a.x + a.lean) * u, y: h - a.top * u)
+            var shaft = Path()
+            shaft.addLines([nock, CGPoint(x: a.x * u, y: h - 0.1 * u)])
+            var vanes = Path()
+            vanes.addLines([(-0.017, 0.004), (0, 0.02), (0.017, 0.004), (0.017, 0.044), (0, 0.064), (-0.017, 0.044)].map { (x: CGFloat, y: CGFloat) in
+                CGPoint(x: nock.x + (x - a.lean * y / 0.17) * u, y: nock.y + y * u)
+            })
+            vanes.closeSubpath()
+            ctx.fill(vanes, with: .color(a.lean == 0 ? cloth : paint))
+            ctx.stroke(shaft, with: .color(wood), lineWidth: 0.005 * u)
+        }
+        box(0.285 * u, h - 0.145 * u, 0.1, 0.12, 0.012, wood)
+        for y in [CGFloat(0.125), 0.06] { box(0.281 * u, h - y * u, 0.108, 0.012, 0.004, shade) }
+    }
+}
+
+/// A wall of three straw bales with a painted cloth face and a pennant on top, on a dusk tile.
+private struct ArcheryIcon: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let s: CGFloat = min(size.width, size.height)
+            func block(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ corner: CGFloat, _ color: UInt32) {
+                let rect = CGRect(x: x * s, y: y * s, width: w * s, height: h * s)
+                ctx.fill(Path(roundedRect: rect, cornerRadius: corner * s), with: .color(Color(rgb: color)))
+            }
+            let tile = Path(roundedRect: CGRect(x: 0, y: 0, width: s, height: s), cornerRadius: 0.24 * s, style: .continuous)
+            ctx.fill(tile, with: .linearGradient(Gradient(colors: [Color(rgb: 0x4A2733), Color(rgb: 0xA85F3C)]),
+                                                 startPoint: .zero, endPoint: CGPoint(x: 0, y: s)))
+            block(0.27, 0.09, 0.045, 0.3, 0.02, 0xF6DDBB)
+            var flag = Path()
+            flag.addLines([CGPoint(x: 0.315 * s, y: 0.1 * s), CGPoint(x: 0.72 * s, y: 0.19 * s), CGPoint(x: 0.315 * s, y: 0.28 * s)])
+            flag.closeSubpath()
+            ctx.fill(flag, with: .color(Color(rgb: 0xFF9D73)))
+            // Bales, tied near the ends, clear of the face.
+            for (x, y) in [(0.14, 0.7), (0.1, 0.525), (0.14, 0.35)] as [(CGFloat, CGFloat)] {
+                block(x, y, 0.76, 0.17, 0.04, 0xC08430)
+                block(x, y, 0.76, 0.135, 0.04, 0xF3C766)
+                for tie in [CGFloat(0.06), 0.665] { block(x + tie, y, 0.035, 0.17, 0, 0x8F5A22) }
+            }
+            for (r, color) in [(0.215, 0x643F26), (0.195, 0xFFF8EA), (0.13, 0xA2593A), (0.065, 0xFFF8EA)] as [(CGFloat, UInt32)] {
+                block(0.5 - r, 0.61 - r, 2 * r, 2 * r, r, color)
+            }
+        }
+    }
 }
 
 struct TargetTotalLogic {
@@ -118,8 +250,8 @@ struct TargetTotalView: View {
             let board = side * CGFloat(cols) + spacing * CGFloat(cols - 1)
             VStack(spacing: 20) {
                 HStack(spacing: 12) {
-                    readout("TARGET", logic.target, lit: true, id: "targetTotal.target")
-                    readout("TOTAL", total, lit: false, id: "targetTotal.total")
+                    readout(String(localized: "TARGET"), logic.target, lit: true, id: "targetTotal.target")
+                    readout(String(localized: "TOTAL"), total, lit: false, id: "targetTotal.total")
                         .modifier(TargetTotalShake(trigger: session.wrongCount))
                 }
                 LazyVGrid(columns: Array(repeating: GridItem(.fixed(side), spacing: spacing), count: cols),
@@ -140,11 +272,11 @@ struct TargetTotalView: View {
         .task { logic.deal(level: session.level, using: &rng) }
     }
 
-    /// TARGET is a lit gradient card, TOTAL a plain raised card. Padding keeps the pair well inside the 140 pt the board leaves.
+    /// TARGET is a painted board with a straw-gold edge, TOTAL a plain card with a straw edge. Padding keeps the pair well inside the 140 pt the board leaves.
     private func readout(_ title: String, _ value: Int, lit: Bool, id: String) -> some View {
-        let accent = Area.math.color
+        let accent = GameInfo.targetTotal.tint
         return VStack(spacing: 2) {
-            Text(title).font(Theme.text(.caption, .bold)).foregroundStyle(lit ? AnyShapeStyle(.white.opacity(0.85)) : AnyShapeStyle(.secondary))
+            Text(title).font(Theme.text(.caption, .bold)).foregroundStyle(lit ? .white : GameInfo.targetTotal.ink)
             Text(ArithOp.text(value))
                 .font(Theme.number(44))
                 .foregroundStyle(lit ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
@@ -156,23 +288,26 @@ struct TargetTotalView: View {
         .background {
             if lit {
                 Theme.shape.fill(Theme.gradient(accent))
-                    .overlay(Theme.shape.strokeBorder(.white.opacity(0.22), lineWidth: 1))
+                    .overlay(Theme.shape.strokeBorder(Self.gold, lineWidth: 2))
                     .shadow(color: accent.opacity(0.35), radius: 8, y: 4)
             } else {
                 Theme.shape.fill(Theme.card)
-                    .overlay(Theme.shape.strokeBorder(Color.primary.opacity(0.06), lineWidth: 1))
+                    .overlay(Theme.shape.strokeBorder(Self.straw, lineWidth: 2))
                     .shadow(color: .black.opacity(0.07), radius: 10, y: 4)
             }
         }
     }
 
-    /// Idle tiles are quiet cards on a darker lip (no shadow: up to 25 of them); picked ones glow
-    /// and pop; the tile under the finger sinks into its lip. Hit-testing is by board maths, so none of this moves targets.
+    private static let straw = Color.dual(0xD2A755, 0x7D6034)
+    private static let gold = Color(rgb: 0xFFD98A)
+
+    /// Idle tiles are quiet cards on a straw lip (no shadow: up to 25 of them); picked ones are painted, gain a
+    /// thick gold edge and a corner pennant (so colour is never the only cue), and pop; the tile under the finger sinks into its lip. Hit-testing is by board maths, so none of this moves targets.
     private func tileView(_ i: Int, _ tile: TargetTotalLogic.Tile, side: CGFloat) -> some View {
         let on = selected.contains(i)
         let down = finger != nil && lastHit == i
         let pop: CGFloat = on && !Theme.reduceMotion ? 1.07 : 1
-        let accent = Area.math.color
+        let accent = GameInfo.targetTotal.tint
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         return Text(ArithOp.text(tile.value))
             .font(Theme.number(side > 76 ? 32 : 26))
@@ -181,14 +316,15 @@ struct TargetTotalView: View {
             .background {
                 if on {
                     shape.fill(Theme.gradient(accent))
-                        .overlay(shape.strokeBorder(.white.opacity(0.22), lineWidth: 1))
+                        .overlay(shape.strokeBorder(Self.gold, lineWidth: 3))
+                        .overlay(alignment: .topTrailing) { PickedPennant().fill(Self.gold).frame(width: 13, height: 12).padding(7) }
                         .shadow(color: accent.opacity(0.5), radius: 6, y: 3)
                 } else {
-                    shape.fill(Theme.card).overlay(shape.strokeBorder(Color.primary.opacity(0.06), lineWidth: 1))
+                    shape.fill(Theme.card).overlay(shape.strokeBorder(Self.straw.opacity(0.6), lineWidth: 1))
                 }
             }
             .offset(y: down ? 3 : 0)
-            .background(on ? accent.deep.mix(with: .black, by: 0.2) : Color(.systemGray4), in: shape.offset(y: 3))
+            .background(on ? accent.deep.mix(with: .black, by: 0.2) : Self.straw, in: shape.offset(y: 3))
             .keyframeAnimator(initialValue: CGFloat(1), trigger: on) { view, k in
                 view.scaleEffect(k)
             } keyframes: { _ in
@@ -213,8 +349,11 @@ struct TargetTotalView: View {
                 .foregroundStyle(.white)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 4)
-                .background(Theme.gradient(Area.math.color), in: Capsule())
-                .shadow(color: Area.math.color.opacity(0.4), radius: 6, y: 3)
+                .background {
+                    Capsule().fill(Self.gold)
+                        .overlay(Capsule().fill(Theme.gradient(GameInfo.targetTotal.tint)).padding(2))
+                        .shadow(color: GameInfo.targetTotal.tint.opacity(0.4), radius: 6, y: 3)
+                }
                 .fixedSize()
                 .position(x: min(max(finger.x, 32), board - 32), y: finger.y - 56)
                 .allowsHitTesting(false)
@@ -292,6 +431,16 @@ struct TargetTotalView: View {
             return false
         }
         return true
+    }
+}
+
+/// A small flag on its pole: marks a picked tile by shape.
+private struct PickedPennant: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path(CGRect(x: r.minX, y: r.minY, width: 2, height: r.height))
+        p.addLines([CGPoint(x: r.minX + 2, y: r.minY), CGPoint(x: r.maxX, y: r.minY + 0.33 * r.height), CGPoint(x: r.minX + 2, y: r.minY + 0.66 * r.height)])
+        p.closeSubpath()
+        return p
     }
 }
 
