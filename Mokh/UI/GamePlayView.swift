@@ -270,9 +270,9 @@ struct GameHUD: View {
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.primary.opacity(0.08))
-                    Capsule().fill(Theme.gradient(game.tint))
+                    // The ink, not the tint: it is the colour that stays readable on every backdrop in both modes.
+                    Capsule().fill(game.ink)
                         .frame(width: max(8, g.size.width * (1 - session.progress)))
-                        .shadow(color: game.tint.opacity(0.5), radius: 4)
                 }
             }
             .frame(height: 8)
