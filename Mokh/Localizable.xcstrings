@@ -18784,7 +18784,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "أطول سلسلة"
+            "value" : "أطول سلسلة صحيحة"
           }
         },
         "bn" : {
@@ -41464,7 +41464,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "جد الوسط"
+            "value" : "اعثر على الوسط"
           }
         },
         "bn" : {
@@ -41744,7 +41744,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "جد الشكل المطلوب"
+            "value" : "اعثر على الشكل المطلوب"
           }
         },
         "bn" : {
@@ -42024,7 +42024,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "جد الترتيب"
+            "value" : "اعثر على الترتيب"
           }
         },
         "bn" : {
@@ -42304,7 +42304,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "جد القطعة التي تكمل الشبكة."
+            "value" : "اعثر على القطعة التي تكمل الشبكة."
           }
         },
         "bn" : {
@@ -42584,7 +42584,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "جد الإشارة"
+            "value" : "اعثر على الإشارة"
           }
         },
         "bn" : {
@@ -42864,7 +42864,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "جدها من جديد"
+            "value" : "اعثر عليها من جديد"
           }
         },
         "bn" : {
@@ -52664,7 +52664,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الصحيحة"
+            "value" : "الإجابات الصحيحة"
           }
         },
         "bn" : {
@@ -65544,7 +65544,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "المستويات المكتسبة"
+            "value" : "المستويات التي صعدتها"
           }
         },
         "bn" : {
@@ -65824,7 +65824,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "المستويات المكتسبة: %lld. أرقام قياسية جديدة: %lld."
+            "value" : "المستويات التي صعدتها: %lld. أرقام قياسية جديدة: %lld."
           }
         },
         "bn" : {
@@ -105593,7 +105593,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "إشارة من فضلك"
+            "value" : "ضع الإشارة"
           }
         },
         "bn" : {
@@ -108393,7 +108393,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "الشيفرة المصدرية"
+            "value" : "الكود المصدري"
           }
         },
         "bn" : {
@@ -109513,7 +109513,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "جد الشكل الذي لا ينتمي إلى البقية."
+            "value" : "اعثر على الشكل الذي لا ينتمي إلى البقية."
           }
         },
         "bn" : {
@@ -118473,7 +118473,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "منطقة اللمس"
+            "value" : "منطقة النقر"
           }
         },
         "bn" : {
